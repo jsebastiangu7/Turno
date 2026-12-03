@@ -1,0 +1,73 @@
+# Entorno de desarrollo completo: React + NestJS + PostgreSQL/PostGIS + MinIO
+# Uso: cp .env.example .env   (completa JWT_*, STORAGE_SECRET_KEY y ADMIN_*)   →   docker compose up
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: turno
+      POSTGRES_PASSWORD: turno
+      POSTGRES_DB: turno
+    ports: ['5432:5432']
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U turno']
+      interval: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ACCESS_KEY:-turno-dev}
+      MINIO_ROOT_PASSWORD: ${STORAGE_SECRET_KEY:?Define STORAGE_SECRET_KEY en .env (8+ caracteres)}
+    ports: ['9000:9000', '9001:9001']
+    volumes: [miniodata:/data]
+
+  minio-init:
+    image: minio/mc:latest
+    depends_on: [minio]
+    entrypoint: >
+      /bin/sh -c "
+      until mc alias set local http://minio:9000 $${MINIO_USER} $${MINIO_PASS}; do sleep 2; done;
+      mc mb --ignore-existing local/$${BUCKET};
+      mc anonymous set none local/$${BUCKET};
+      "
+    environment:
+      MINIO_USER: ${STORAGE_ACCESS_KEY:-turno-dev}
+      MINIO_PASS: ${STORAGE_SECRET_KEY}
+      BUCKET: ${STORAGE_BUCKET:-turno-documentos}
+
+  api:
+    image: node:22-bookworm-slim
+    working_dir: /app
+    command: >
+      sh -c "apt-get update -qq && apt-get install -y -qq openssl >/dev/null &&
+      npx -y npm@11 install && npx prisma migrate deploy && npm run build && npm run seed && npm run start:dev"
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://turno:turno@db:5432/turno
+      DIRECT_DATABASE_URL: postgresql://turno:turno@db:5432/turno
+      STORAGE_DRIVER: s3
+      STORAGE_ENDPOINT: http://minio:9000
+      CORS_ORIGINS: http://localhost:5173
+    ports: ['3000:3000']
+    volumes: ['./apps/api:/app', 'api_node_modules:/app/node_modules']
+    depends_on:
+      db: { condition: service_healthy }
+      minio-init: { condition: service_completed_successfully }
+
+  web:
+    image: node:22-bookworm-slim
+    working_dir: /app
+    command: sh -c "npx -y npm@11 install && npm run dev -- --host 0.0.0.0"
+    environment:
+      VITE_PROXY_TARGET: http://api:3000
+    ports: ['5173:5173']
+    volumes: ['./apps/web:/app', 'web_node_modules:/app/node_modules']
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  miniodata:
+  api_node_modules:
+  web_node_modules:

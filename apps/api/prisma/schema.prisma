@@ -1,0 +1,583 @@
+// Turno — modelo de datos (Fases 1 a 4 + base de reputación para moderación)
+// Las columnas geográficas usan PostGIS (geography(Point,4326)) con índices GIST
+// creados en las migraciones SQL. Prisma no las lee directamente: se consultan con SQL.
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  directUrl  = env("DIRECT_DATABASE_URL")
+  extensions = [postgis]
+}
+
+// ───────────────────────── Enums ─────────────────────────
+
+enum Role {
+  ADMINISTRADOR
+  EMPRESA
+  PERSONA
+}
+
+enum DocumentIdType {
+  CC
+  CE
+  PPT
+  PASAPORTE
+  TI
+  NIT
+}
+
+enum ValidationStatus {
+  PENDIENTE_DOCUMENTACION
+  EN_REVISION
+  VALIDADO
+  RECHAZADO
+  SUSPENDIDO
+}
+
+enum DocumentStatus {
+  PENDIENTE
+  APROBADO
+  RECHAZADO
+}
+
+enum DocumentAppliesTo {
+  PERSONA
+  EMPRESA
+}
+
+enum ShiftStatus {
+  BORRADOR
+  PUBLICADO
+  ABIERTO
+  CUPO_COMPLETO
+  EN_CURSO
+  EXTENSION_SOLICITADA
+  FINALIZADO
+  CANCELADO
+}
+
+enum PaymentType {
+  FIJO
+  NEGOCIABLE
+}
+
+enum RateUnit {
+  POR_TURNO
+  POR_HORA
+}
+
+enum AssignmentStatus {
+  CONFIRMADA
+  EN_CURSO
+  FINALIZADA
+  CANCELADA
+}
+
+enum ApplicationType {
+  ACEPTACION_DIRECTA
+  CONTRAOFERTA
+}
+
+enum ApplicationStatus {
+  PENDIENTE
+  ACEPTADA
+  RECHAZADA
+  RETIRADA
+}
+
+enum CounterOfferStatus {
+  PENDIENTE
+  ACEPTADA
+  RECHAZADA
+  RETIRADA
+  SIN_CUPO
+}
+
+enum RatingDirection {
+  EMPRESA_A_PERSONA
+  PERSONA_A_EMPRESA
+}
+
+enum CommentStatus {
+  PENDIENTE_MODERACION
+  APROBADO
+  RECHAZADO
+}
+
+// ───────────────────────── Identidad y acceso ─────────────────────────
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  role         Role
+  isActive     Boolean   @default(true) @map("is_active")
+  lastLoginAt  DateTime? @map("last_login_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  person        PersonProfile?
+  company       Company?
+  refreshTokens RefreshToken[]
+  documents     Document[]       @relation("DocumentOwner")
+  uploads       Document[]       @relation("DocumentUploader")
+  reviewedDocs  Document[]       @relation("DocumentReviewer")
+  reviews       DocumentReview[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+
+  @@index([role, isActive])
+  @@map("users")
+}
+
+model RefreshToken {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash")
+  familyId   String    @map("family_id") @db.Uuid
+  expiresAt  DateTime  @map("expires_at")
+  revokedAt  DateTime? @map("revoked_at")
+  replacedBy String?   @map("replaced_by") @db.Uuid
+  ip         String?
+  userAgent  String?   @map("user_agent")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+// ───────────────────────── Catálogos ─────────────────────────
+
+model Sector {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  companies Company[]
+  shifts    Shift[]
+  persons   PersonSector[]
+
+  @@map("sectors")
+}
+
+model Benefit {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  shifts ShiftBenefit[]
+
+  @@map("benefits")
+}
+
+model DocumentType {
+  id           String            @id @default(uuid()) @db.Uuid
+  code         String            @unique
+  name         String
+  description  String?
+  appliesTo    DocumentAppliesTo @map("applies_to")
+  isRequired   Boolean           @default(true) @map("is_required")
+  isActive     Boolean           @default(true) @map("is_active")
+  allowedMime  String[]          @default(["application/pdf", "image/jpeg", "image/png"]) @map("allowed_mime")
+  maxSizeBytes Int               @default(10485760) @map("max_size_bytes")
+  createdAt    DateTime          @default(now()) @map("created_at")
+
+  documents Document[]
+
+  @@map("document_types")
+}
+
+model SystemConfiguration {
+  key         String   @id
+  value       Json
+  description String?
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("system_configuration")
+}
+
+// ───────────────────────── Perfiles ─────────────────────────
+
+model PersonProfile {
+  id               String           @id @default(uuid()) @db.Uuid
+  userId           String           @unique @map("user_id") @db.Uuid
+  firstName        String           @map("first_name")
+  lastName         String           @map("last_name")
+  documentType     DocumentIdType   @map("document_type")
+  documentNumber   String           @map("document_number")
+  birthDate        DateTime         @map("birth_date") @db.Date
+  phone            String
+  city             String
+  address          String
+  photoKey         String?          @map("photo_key")
+  occupation       String?
+  experience       String?
+  skills           String[]         @default([])
+  availability     Json             @default("{}")
+  validationStatus ValidationStatus @default(PENDIENTE_DOCUMENTACION) @map("validation_status")
+  locationConsent  Boolean          @default(false) @map("location_consent")
+  // location geography(Point,4326) — columna gestionada por SQL (PostGIS)
+  location         Unsupported("geography(Point,4326)")?
+  locationUpdatedAt DateTime?       @map("location_updated_at")
+  ratingAvg        Decimal          @default(0) @map("rating_avg") @db.Decimal(3, 2)
+  ratingCount      Int              @default(0) @map("rating_count")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sectors       PersonSector[]
+  assignments   ShiftAssignment[]
+  applications  ShiftApplication[]
+  counterOffers CounterOffer[]
+
+  @@unique([documentType, documentNumber])
+  @@index([validationStatus])
+  @@index([location], type: Gist)
+  @@map("person_profiles")
+}
+
+model PersonSector {
+  personId String @map("person_id") @db.Uuid
+  sectorId String @map("sector_id") @db.Uuid
+
+  person PersonProfile @relation(fields: [personId], references: [id], onDelete: Cascade)
+  sector Sector        @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+
+  @@id([personId, sectorId])
+  @@map("person_sectors")
+}
+
+model Company {
+  id                String           @id @default(uuid()) @db.Uuid
+  userId            String           @unique @map("user_id") @db.Uuid
+  legalName         String           @map("legal_name")
+  tradeName         String           @map("trade_name")
+  nit               String           @unique
+  verificationDigit String           @map("verification_digit") @db.VarChar(1)
+  companyType       String           @map("company_type")
+  economicActivity  String           @map("economic_activity")
+  sectorId          String           @map("sector_id") @db.Uuid
+  address           String
+  city              String
+  phone             String
+  corporateEmail    String           @map("corporate_email")
+  website           String?
+  contactName       String           @map("contact_name")
+  contactPhone      String           @map("contact_phone")
+  contactEmail      String?          @map("contact_email")
+  validationStatus  ValidationStatus @default(PENDIENTE_DOCUMENTACION) @map("validation_status")
+  location          Unsupported("geography(Point,4326)")?
+  ratingAvg         Decimal          @default(0) @map("rating_avg") @db.Decimal(3, 2)
+  ratingCount       Int              @default(0) @map("rating_count")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sector              Sector               @relation(fields: [sectorId], references: [id])
+  legalRepresentative LegalRepresentative?
+  shifts              Shift[]
+
+  @@index([validationStatus])
+  @@index([sectorId])
+  @@index([location], type: Gist)
+  @@map("companies")
+}
+
+model LegalRepresentative {
+  id             String         @id @default(uuid()) @db.Uuid
+  companyId      String         @unique @map("company_id") @db.Uuid
+  fullName       String         @map("full_name")
+  documentType   DocumentIdType @map("document_type")
+  documentNumber String         @map("document_number")
+  email          String?
+  phone          String?
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  @@map("legal_representatives")
+}
+
+// ───────────────────────── Documentos legales ─────────────────────────
+
+model Document {
+  id              String         @id @default(uuid()) @db.Uuid
+  ownerId         String         @map("owner_id") @db.Uuid
+  documentTypeId  String         @map("document_type_id") @db.Uuid
+  storageKey      String         @unique @map("storage_key")
+  originalName    String         @map("original_name")
+  sizeBytes       Int            @map("size_bytes")
+  mimeType        String         @map("mime_type")
+  uploadedById    String         @map("uploaded_by_id") @db.Uuid
+  status          DocumentStatus @default(PENDIENTE)
+  rejectionReason String?        @map("rejection_reason")
+  reviewedAt      DateTime?      @map("reviewed_at")
+  reviewedById    String?        @map("reviewed_by_id") @db.Uuid
+  version         Int            @default(1)
+  isCurrent       Boolean        @default(true) @map("is_current")
+  createdAt       DateTime       @default(now()) @map("created_at")
+
+  owner        User             @relation("DocumentOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  uploadedBy   User             @relation("DocumentUploader", fields: [uploadedById], references: [id])
+  reviewedBy   User?            @relation("DocumentReviewer", fields: [reviewedById], references: [id])
+  documentType DocumentType     @relation(fields: [documentTypeId], references: [id])
+  reviews      DocumentReview[]
+
+  @@unique([ownerId, documentTypeId, version])
+  @@index([status, isCurrent])
+  @@index([ownerId, isCurrent])
+  @@map("documents")
+}
+
+model DocumentReview {
+  id         String         @id @default(uuid()) @db.Uuid
+  documentId String         @map("document_id") @db.Uuid
+  reviewerId String         @map("reviewer_id") @db.Uuid
+  decision   DocumentStatus
+  reason     String?
+  createdAt  DateTime       @default(now()) @map("created_at")
+
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  reviewer User     @relation(fields: [reviewerId], references: [id])
+
+  @@index([documentId])
+  @@map("document_reviews")
+}
+
+// ───────────────────────── Marketplace ─────────────────────────
+
+model Shift {
+  id             String      @id @default(uuid()) @db.Uuid
+  companyId      String      @map("company_id") @db.Uuid
+  sectorId       String      @map("sector_id") @db.Uuid
+  title          String
+  description    String
+  startsAt       DateTime    @map("starts_at")
+  endsAt         DateTime    @map("ends_at")
+  paymentType    PaymentType @map("payment_type")
+  rateUnit       RateUnit    @default(POR_TURNO) @map("rate_unit")
+  amount         Decimal     @db.Decimal(12, 2)
+  currency       String      @default("COP") @db.VarChar(3)
+  requirements   String[]    @default([])
+  requiredSkills String[]    @default([]) @map("required_skills")
+  minAge         Int?        @map("min_age")
+  requiredSlots  Int         @map("required_slots")
+  filledSlots    Int         @default(0) @map("filled_slots")
+  status         ShiftStatus @default(BORRADOR)
+  // Ubicación propia del turno (sede, evento, obra…), independiente de la empresa
+  locationName   String?     @map("location_name")
+  address        String
+  city           String
+  location       Unsupported("geography(Point,4326)")
+  publishedAt    DateTime?   @map("published_at")
+  filledAt       DateTime?   @map("filled_at")
+  cancelledAt    DateTime?   @map("cancelled_at")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+
+  company       Company            @relation(fields: [companyId], references: [id])
+  sector        Sector             @relation(fields: [sectorId], references: [id])
+  benefits      ShiftBenefit[]
+  assignments   ShiftAssignment[]
+  applications  ShiftApplication[]
+  counterOffers CounterOffer[]
+
+  @@index([status, startsAt])
+  @@index([companyId, status])
+  @@index([sectorId])
+  @@index([location], type: Gist)
+  @@map("shifts")
+}
+
+model ShiftBenefit {
+  shiftId   String @map("shift_id") @db.Uuid
+  benefitId String @map("benefit_id") @db.Uuid
+
+  shift   Shift   @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  benefit Benefit @relation(fields: [benefitId], references: [id], onDelete: Cascade)
+
+  @@id([shiftId, benefitId])
+  @@map("shift_benefits")
+}
+
+model ShiftApplication {
+  id        String            @id @default(uuid()) @db.Uuid
+  shiftId   String            @map("shift_id") @db.Uuid
+  personId  String            @map("person_id") @db.Uuid
+  type      ApplicationType
+  status    ApplicationStatus @default(PENDIENTE)
+  createdAt DateTime          @default(now()) @map("created_at")
+  updatedAt DateTime          @updatedAt @map("updated_at")
+
+  shift         Shift          @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  person        PersonProfile  @relation(fields: [personId], references: [id], onDelete: Cascade)
+  counterOffers CounterOffer[]
+
+  @@index([shiftId, status])
+  @@index([personId])
+  @@map("shift_applications")
+}
+
+model ShiftAssignment {
+  id             String           @id @default(uuid()) @db.Uuid
+  shiftId        String           @map("shift_id") @db.Uuid
+  personId       String           @map("person_id") @db.Uuid
+  status         AssignmentStatus @default(CONFIRMADA)
+  agreedAmount   Decimal          @map("agreed_amount") @db.Decimal(12, 2)
+  finalAmount    Decimal?         @map("final_amount") @db.Decimal(12, 2)
+  distanceMeters Int?             @map("distance_meters")
+  counterOfferId String?          @unique @map("counter_offer_id") @db.Uuid
+  acceptedAt     DateTime         @default(now()) @map("accepted_at")
+  startedAt      DateTime?        @map("started_at")
+  finishedAt     DateTime?        @map("finished_at")
+  cancelledAt    DateTime?        @map("cancelled_at")
+  createdAt      DateTime         @default(now()) @map("created_at")
+
+  shift        Shift         @relation(fields: [shiftId], references: [id])
+  person       PersonProfile @relation(fields: [personId], references: [id])
+  counterOffer CounterOffer? @relation(fields: [counterOfferId], references: [id])
+  ratings      Rating[]
+
+  // Una persona no puede ocupar dos veces el mismo turno
+  @@unique([shiftId, personId])
+  @@index([personId, status])
+  @@map("shift_assignments")
+}
+
+model CounterOffer {
+  id             String             @id @default(uuid()) @db.Uuid
+  applicationId  String             @map("application_id") @db.Uuid
+  shiftId        String             @map("shift_id") @db.Uuid
+  personId       String             @map("person_id") @db.Uuid
+  originalAmount Decimal            @map("original_amount") @db.Decimal(12, 2)
+  proposedAmount Decimal            @map("proposed_amount") @db.Decimal(12, 2)
+  message        String?
+  status         CounterOfferStatus @default(PENDIENTE)
+  createdById    String             @map("created_by_id") @db.Uuid
+  decidedById    String?            @map("decided_by_id") @db.Uuid
+  decidedAt      DateTime?          @map("decided_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @updatedAt @map("updated_at")
+
+  application ShiftApplication    @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  shift       Shift               @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  person      PersonProfile       @relation(fields: [personId], references: [id], onDelete: Cascade)
+  history     CounterOfferEvent[]
+  assignment  ShiftAssignment?
+
+  @@index([shiftId, status])
+  @@index([personId, status])
+  @@map("counter_offers")
+}
+
+model CounterOfferEvent {
+  id             String             @id @default(uuid()) @db.Uuid
+  counterOfferId String             @map("counter_offer_id") @db.Uuid
+  status         CounterOfferStatus
+  amount         Decimal            @db.Decimal(12, 2)
+  actorId        String             @map("actor_id") @db.Uuid
+  note           String?
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  counterOffer CounterOffer @relation(fields: [counterOfferId], references: [id], onDelete: Cascade)
+
+  @@index([counterOfferId])
+  @@map("counter_offer_events")
+}
+
+// ───────────────────────── Reputación (base para moderación) ─────────────────────────
+// El puntaje se aprueba automáticamente; el comentario va aparte y requiere moderación.
+
+model Rating {
+  id           String          @id @default(uuid()) @db.Uuid
+  assignmentId String          @map("assignment_id") @db.Uuid
+  direction    RatingDirection
+  raterUserId  String          @map("rater_user_id") @db.Uuid
+  rateeUserId  String          @map("ratee_user_id") @db.Uuid
+  score        Decimal         @db.Decimal(2, 1)
+  createdAt    DateTime        @default(now()) @map("created_at")
+
+  assignment ShiftAssignment @relation(fields: [assignmentId], references: [id])
+  comment    RatingComment?
+
+  // Una calificación por dirección y asignación
+  @@unique([assignmentId, direction])
+  @@index([rateeUserId])
+  @@map("ratings")
+}
+
+model RatingComment {
+  id          String        @id @default(uuid()) @db.Uuid
+  ratingId    String        @unique @map("rating_id") @db.Uuid
+  body        String
+  status      CommentStatus @default(PENDIENTE_MODERACION)
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  rating      Rating              @relation(fields: [ratingId], references: [id], onDelete: Cascade)
+  moderations CommentModeration[]
+
+  @@index([status])
+  @@map("rating_comments")
+}
+
+model CommentModeration {
+  id          String        @id @default(uuid()) @db.Uuid
+  commentId   String        @map("comment_id") @db.Uuid
+  moderatorId String        @map("moderator_id") @db.Uuid
+  decision    CommentStatus
+  reason      String?
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  comment RatingComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@index([commentId])
+  @@map("comment_moderations")
+}
+
+// ───────────────────────── Notificaciones y auditoría ─────────────────────────
+
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  title     String
+  body      String
+  data      Json?
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String?  @map("user_id") @db.Uuid
+  action    String
+  entity    String
+  entityId  String?  @map("entity_id")
+  ip        String?
+  userAgent String?  @map("user_agent")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([entity, entityId])
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

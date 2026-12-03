@@ -1,0 +1,79 @@
+# Blueprint de Render: API NestJS + frontend estático.
+# La base de datos vive en Neon (PostgreSQL + PostGIS) y los documentos en Cloudflare R2.
+# Los valores con sync:false se completan en el panel de Render, nunca en este archivo.
+services:
+  - type: web
+    name: turno-api
+    runtime: node
+    rootDir: apps/api
+    plan: starter
+    region: virginia
+    buildCommand: npx -y npm@11 ci && npm run build
+    # Migraciones + datos base (idempotente) antes de arrancar
+    startCommand: npx prisma migrate deploy && node dist/seed/seed.js && node dist/main.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL # Neon: cadena "pooled" (…-pooler…?sslmode=require)
+        sync: false
+      - key: DIRECT_DATABASE_URL # Neon: cadena directa, usada por las migraciones
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: CORS_ORIGINS # ej: https://turno-web.onrender.com,https://app.tudominio.co
+        sync: false
+      - key: COOKIE_SAMESITE # none mientras web y API usen *.onrender.com; lax con dominio propio compartido
+        value: none
+      - key: WEB_URL
+        sync: false
+      - key: STORAGE_DRIVER
+        value: s3
+      - key: STORAGE_ENDPOINT # Cloudflare R2: https://<ACCOUNT_ID>.r2.cloudflarestorage.com
+        sync: false
+      - key: STORAGE_REGION
+        value: auto
+      - key: STORAGE_ACCESS_KEY
+        sync: false
+      - key: STORAGE_SECRET_KEY
+        sync: false
+      - key: STORAGE_BUCKET
+        value: turno-documentos
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: '587'
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+
+  - type: web
+    name: turno-web
+    runtime: static
+    rootDir: apps/web
+    buildCommand: npx -y npm@11 ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: VITE_API_URL # ej: https://turno-api.onrender.com/api
+        sync: false

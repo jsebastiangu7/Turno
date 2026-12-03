@@ -1,0 +1,46 @@
+import type { ReactNode } from 'react';
+
+export function Loading({ label = 'Cargando…' }: { label?: string }) {
+  return (
+    <div className="loading" role="status">
+      <div className="spinner" />
+      <span className="sr-only">{label}</span>
+    </div>
+  );
+}
+
+export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="empty">
+      <h3>{title}</h3>
+      {children && <p>{children}</p>}
+      {action}
+    </div>
+  );
+}
+
+export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const msg = error instanceof Error ? error.message : 'No pudimos cargar la información.';
+  return (
+    <div className="alert alert-danger row-between" role="alert">
+      <span>{msg}</span>
+      {onRetry && (
+        <button className="btn btn-sm btn-secondary" onClick={onRetry}>
+          Reintentar
+        </button>
+      )}
+    </div>
+  );
+}
+
+export function PageHead({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+  return (
+    <div className="page-head row-between">
+      <div>
+        <h1>{title}</h1>
+        {subtitle && <p>{subtitle}</p>}
+      </div>
+      {actions && <div className="row">{actions}</div>}
+    </div>
+  );
+}
