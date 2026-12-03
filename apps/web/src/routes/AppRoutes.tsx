@@ -6,7 +6,12 @@ import { LoginPage } from '../pages/public/LoginPage';
 import { NotFoundPage } from '../pages/public/NotFoundPage';
 import { RegisterPersonPage } from '../pages/public/RegisterPersonPage';
 import { RegisterCompanyPage } from '../pages/public/RegisterCompanyPage';
-import { HomePlaceholder } from '../pages/HomePlaceholder';
+import { PersonFeedPage } from '../pages/persona/PersonFeedPage';
+import { PersonShiftDetailPage } from '../pages/persona/PersonShiftDetailPage';
+import { CompanyDashboardPage } from '../pages/empresa/CompanyDashboardPage';
+import { ShiftFormPage } from '../pages/empresa/ShiftFormPage';
+import { CompanyShiftDetailPage } from '../pages/empresa/CompanyShiftDetailPage';
+import { AdminShiftsPage } from '../pages/admin/AdminShiftsPage';
 import { DocumentsPage } from '../pages/shared/DocumentsPage';
 import { NotificationsPage } from '../pages/shared/NotificationsPage';
 import { PersonProfilePage } from '../pages/persona/PersonProfilePage';
@@ -20,18 +25,20 @@ import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage';
 import { AdminAuditPage } from '../pages/admin/AdminAuditPage';
 
 const PERSONA_NAV: NavItem[] = [
-  { to: '/persona', label: 'Inicio', icon: 'home', end: true },
+  { to: '/persona', label: 'Turnos', icon: 'search', end: true },
   { to: '/persona/documentos', label: 'Documentos', icon: 'file' },
   { to: '/persona/perfil', label: 'Perfil', icon: 'user' },
 ];
 const EMPRESA_NAV: NavItem[] = [
-  { to: '/empresa', label: 'Inicio', icon: 'home', end: true },
+  { to: '/empresa', label: 'Turnos', icon: 'home', end: true },
+  { to: '/empresa/turnos/nuevo', label: 'Publicar', icon: 'plus' },
   { to: '/empresa/documentos', label: 'Documentos', icon: 'file' },
   { to: '/empresa/perfil', label: 'Empresa', icon: 'briefcase' },
 ];
 const ADMIN_NAV: NavItem[] = [
   { to: '/admin', label: 'Resumen', icon: 'home', end: true },
   { to: '/admin/documentos', label: 'Documentos', icon: 'file' },
+  { to: '/admin/turnos', label: 'Turnos', icon: 'list' },
   { to: '/admin/empresas', label: 'Empresas', icon: 'briefcase' },
   { to: '/admin/personas', label: 'Personas', icon: 'user' },
   { to: '/admin/moderacion', label: 'Moderación', icon: 'chat' },
@@ -51,7 +58,8 @@ export function AppRoutes() {
 
       <Route element={<RequireAuth roles={['PERSONA']} />}>
         <Route path="/persona" element={<AppLayout nav={PERSONA_NAV} />}>
-          <Route index element={<HomePlaceholder title="Turnos cerca de ti" />} />
+          <Route index element={<PersonFeedPage />} />
+          <Route path="turnos/:id" element={<PersonShiftDetailPage />} />
           <Route path="documentos" element={<DocumentsPage />} />
           <Route path="perfil" element={<PersonProfilePage />} />
           <Route path="notificaciones" element={<NotificationsPage />} />
@@ -60,7 +68,9 @@ export function AppRoutes() {
 
       <Route element={<RequireAuth roles={['EMPRESA']} />}>
         <Route path="/empresa" element={<AppLayout nav={EMPRESA_NAV} />}>
-          <Route index element={<HomePlaceholder title="Panel de empresa" />} />
+          <Route index element={<CompanyDashboardPage />} />
+          <Route path="turnos/nuevo" element={<ShiftFormPage />} />
+          <Route path="turnos/:id" element={<CompanyShiftDetailPage />} />
           <Route path="documentos" element={<DocumentsPage />} />
           <Route path="perfil" element={<CompanyProfilePage />} />
           <Route path="notificaciones" element={<NotificationsPage />} />
@@ -71,6 +81,7 @@ export function AppRoutes() {
         <Route path="/admin" element={<AppLayout nav={ADMIN_NAV} />}>
           <Route index element={<AdminDashboardPage />} />
           <Route path="documentos" element={<AdminDocumentsPage />} />
+          <Route path="turnos" element={<AdminShiftsPage />} />
           <Route path="empresas" element={<AdminEntitiesPage kind="empresas" />} />
           <Route path="empresas/:id" element={<AdminEntityDetailPage kind="empresas" />} />
           <Route path="personas" element={<AdminEntitiesPage kind="personas" />} />

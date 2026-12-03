@@ -1,0 +1,52 @@
+import { Link, useParams } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { shiftsService } from '../../services/shifts.service';
+import { ErrorState, Loading, PageHead, StatusBadge } from '../../components/ui';
+import { SlotsBar, payLabel, whenLabel } from '../../components/ShiftBits';
+import { ShiftActions } from './ShiftActions';
+import { formatDistance } from '../../utils/format';
+
+export function PersonShiftDetailPage() {
+  const { id = '' } = useParams();
+  const q = useQuery({ queryKey: ['person-shift', id], queryFn: () => shiftsService.personDetail(id) });
+  if (q.isLoading) return <Loading />;
+  if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  const s = q.data;
+  return (
+    <div className="stack">
+      <Link to="/persona" className="small">
+        ← Volver
+      </Link>
+      <PageHead title={s.title} subtitle={`${s.company.tradeName}${s.company.ratingCount ? ` · ★ ${s.company.ratingAvg.toFixed(1)} (${s.company.ratingCount})` : ''}`} actions={<StatusBadge status={s.status} />} />
+      <div className="grid-2">
+        <section className="card stack">
+          <div>🕒 {whenLabel(s)}</div>
+          <div>
+            📍 {formatDistance(s.distanceKm)} · {s.locationName ? `${s.locationName}, ` : ''}
+            {s.city}
+          </div>
+          {s.address ? <div className="small">Dirección: {s.address}</div> : <div className="small muted">La dirección exacta se muestra cuando quedes confirmado.</div>}
+          <div>💵 {payLabel(s)}</div>
+          <div>
+            <span className="badge">{s.sector.name}</span>
+          </div>
+          <SlotsBar filled={s.filledSlots} required={s.requiredSlots} />
+        </section>
+        <section className="card stack">
+          <h2>Funciones</h2>
+          <p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{s.description}</p>
+          {s.requirements.length > 0 && <div className="small">Requisitos: {s.requirements.join(' · ')}</div>}
+          {s.requiredSkills.length > 0 && (
+            <div className="small">
+              Habilidades obligatorias: {s.requiredSkills.join(', ')}
+              {!s.meetsRequirements && <span className="badge badge-danger" style={{ marginLeft: 6 }}>No están en tu perfil</span>}
+            </div>
+          )}
+          {s.minAge && <div className="small">Edad mínima: {s.minAge} años</div>}
+          {s.benefits.length > 0 && <div className="small">Beneficios: {s.benefits.map((b) => b.name).join(', ')}</div>}
+        </section>
+      </div>
+      <ShiftActions shift={s} onChange={() => q.refetch()} />
+    </div>
+  );
+}
