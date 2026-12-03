@@ -22,6 +22,8 @@ export const CONFIG_DEFAULTS = {
   },
   /** Distancia (km) a la que el puntaje de proximidad cae a la mitad. */
   'ranking.distanceHalfKm': 3,
+  /** Segundos que debe esperar quien canceló un turno para volver a tomarlo. */
+  'hiring.rejoinCooldownSeconds': 15,
 } as const;
 
 export type ConfigKey = keyof typeof CONFIG_DEFAULTS;
@@ -38,4 +40,6 @@ export const CONFIG_DESCRIPTIONS: Record<ConfigKey, string> = {
     'Pesos de los factores del ranking (distancia, compatibilidad, disponibilidad, fecha, pago, relevancia)',
   'ranking.distanceHalfKm':
     'Distancia (km) a la que el puntaje de proximidad cae a la mitad',
+  'hiring.rejoinCooldownSeconds':
+    'Segundos que debe esperar una persona que canceló un turno para volver a tomarlo',
 };

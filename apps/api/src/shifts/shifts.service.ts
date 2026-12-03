@@ -427,7 +427,7 @@ export class ShiftsService {
     const shifts = await this.prisma.shift.findMany({ where: { id: { in: rows.map((r) => r.id) } }, include: SHIFT_INCLUDE });
     const byId = new Map(shifts.map((s) => [s.id, s]));
     const assigned = new Set(
-      (await this.prisma.shiftAssignment.findMany({ where: { personId, shiftId: { in: rows.map((r) => r.id) } }, select: { shiftId: true } })).map((a) => a.shiftId),
+      (await this.prisma.shiftAssignment.findMany({ where: { personId, status: { not: AssignmentStatus.CANCELADA }, shiftId: { in: rows.map((r) => r.id) } }, select: { shiftId: true } })).map((a) => a.shiftId),
     );
     const pending = new Set(
       (await this.prisma.counterOffer.findMany({ where: { personId, status: CounterOfferStatus.PENDIENTE, shiftId: { in: rows.map((r) => r.id) } }, select: { shiftId: true } })).map((a) => a.shiftId),

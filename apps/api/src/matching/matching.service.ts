@@ -79,7 +79,7 @@ export class MatchingService {
       WHERE s.id = ${shiftId}::uuid
         AND p.validation_status = ${ValidationStatus.VALIDADO}::"ValidationStatus"
         AND (s.min_age IS NULL OR p.birth_date <= ((s.starts_at AT TIME ZONE 'America/Bogota')::date - make_interval(years => s.min_age)))
-        AND NOT EXISTS (SELECT 1 FROM shift_assignments a WHERE a.shift_id = s.id AND a.person_id = p.id)
+        AND NOT EXISTS (SELECT 1 FROM shift_assignments a WHERE a.shift_id = s.id AND a.person_id = p.id AND a.status <> 'CANCELADA')
         AND NOT EXISTS (
           SELECT 1 FROM shift_assignments a JOIN shifts s2 ON s2.id = a.shift_id
           WHERE a.person_id = p.id AND a.status IN ('CONFIRMADA','EN_CURSO')

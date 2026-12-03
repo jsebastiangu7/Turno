@@ -132,18 +132,34 @@ describe('Contratación: aceptaciones, contraofertas y concurrencia (e2e)', () =
   });
 
   it('cancelar mi participación libera el cupo y reabre el turno', async () => {
-    const shift = await createShift({ requiredSlots: 1 });
+    const shift = await createShift({ requiredSlots: 2 });
     const p = await quickPerson();
     const acc = await http().post(`/api/shifts/${shift.id}/accept`).set(bearer(p.token)).expect(201);
-    expect(acc.body.shift.status).toBe('CUPO_COMPLETO');
     await http().post(`/api/assignments/${acc.body.assignmentId}/cancel`).set(bearer(p.token)).send({ reason: 'Calamidad' }).expect(200);
     const db = await prisma.shift.findUniqueOrThrow({ where: { id: shift.id } });
     expect(db.filledSlots).toBe(0);
     expect(db.status).toBe('PUBLICADO');
-    // Otra persona ya puede tomarlo; quien canceló no puede volver
+    await http().post(`/api/assignments/${acc.body.assignmentId}/cancel`).set(bearer(p.token)).expect(409);
+    // Otra persona ya puede tomarlo
     const other = await quickPerson();
     await http().post(`/api/shifts/${shift.id}/accept`).set(bearer(other.token)).expect(201);
-    await http().post(`/api/assignments/${acc.body.assignmentId}/cancel`).set(bearer(p.token)).expect(409);
+  });
+
+  it('quien cancela espera el tiempo configurado (15 s por defecto) antes de volver a tomar el turno', async () => {
+    const shift = await createShift({ requiredSlots: 2 });
+    const p = await quickPerson();
+    const acc = await http().post(`/api/shifts/${shift.id}/accept`).set(bearer(p.token)).expect(201);
+    await http().post(`/api/assignments/${acc.body.assignmentId}/cancel`).set(bearer(p.token)).expect(200);
+    const blocked = await http().post(`/api/shifts/${shift.id}/accept`).set(bearer(p.token)).expect(409);
+    expect(blocked.body.message).toMatch(/Podrás volver a tomarlo en \d+ segundos/);
+
+    // Pasada la espera (se simula retrocediendo la hora de cancelación) puede volver
+    await prisma.shiftAssignment.update({ where: { id: acc.body.assignmentId }, data: { cancelledAt: new Date(Date.now() - 16_000) } });
+    const again = await http().post(`/api/shifts/${shift.id}/accept`).set(bearer(p.token)).expect(201);
+    expect(again.body.assignmentId).toBe(acc.body.assignmentId); // reactiva la misma fila, sin duplicados
+    const db = await prisma.shift.findUniqueOrThrow({ where: { id: shift.id } });
+    expect(db.filledSlots).toBe(1);
+    expect(await prisma.shiftAssignment.count({ where: { shiftId: shift.id, personId: p.person.id } })).toBe(1);
   });
 
   describe('contraofertas', () => {

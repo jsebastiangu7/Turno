@@ -91,7 +91,7 @@ export function ShiftActions({ shift, onChange }: { shift: PersonShiftDetail; on
           </Button>
         )}
         <Modal title="Cancelar mi participación" open={cancelOpen} onClose={() => setCancelOpen(false)}>
-          <p>La empresa cuenta contigo. Cancelar con poca anticipación puede afectar tu reputación. Si cancelas, no podrás volver a tomar este turno.</p>
+          <p>La empresa cuenta contigo. Cancelar con poca anticipación puede afectar tu reputación. Si cambias de opinión, podrás volver a tomarlo unos segundos después, siempre que siga habiendo cupo.</p>
           <Textarea label="Motivo (opcional, lo verá la empresa)" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} />
           <Button variant="danger" onClick={() => cancel.mutate()} loading={cancel.isPending}>
             Sí, cancelar
@@ -100,7 +100,6 @@ export function ShiftActions({ shift, onChange }: { shift: PersonShiftDetail; on
       </section>
     );
   }
-  if (a?.status === 'CANCELADA') return <div className="alert">Cancelaste tu participación en este turno.</div>;
 
   if (!shift.canAccept) {
     return (
@@ -117,6 +116,7 @@ export function ShiftActions({ shift, onChange }: { shift: PersonShiftDetail; on
 
   return (
     <section className="card stack">
+      {a?.status === 'CANCELADA' && <div className="small muted">Cancelaste tu participación en este turno. Si aún hay cupo, puedes volver a tomarlo.</div>}
       {o?.status === 'PENDIENTE' ? (
         <div className="alert row-between">
           <span>

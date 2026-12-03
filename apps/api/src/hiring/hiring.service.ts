@@ -15,6 +15,7 @@ import { NotificationsService } from '../notifications/notifications.service.js'
 import { MatchingService, OPEN_STATUSES } from '../matching/matching.service.js';
 import { SHIFT_INCLUDE, presentShift } from '../shifts/shifts.service.js';
 import { approxKm } from '../common/utils/geo.js';
+import { SystemConfigService } from '../system-config/system-config.service.js';
 import type { AuthUser } from '../common/decorators/current-user.decorator.js';
 import type { RequestMeta } from '../common/decorators/request-meta.decorator.js';
 
@@ -46,6 +47,7 @@ export class HiringService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly matching: MatchingService,
+    private readonly config: SystemConfigService,
   ) {}
 
   // ───────────────────────── Primitivas atómicas ─────────────────────────
@@ -151,8 +153,14 @@ export class HiringService {
       if (person.birthDate > limit) throw new ForbiddenException(`Este turno exige mínimo ${shift.minAge} años`);
     }
     const existing = await tx.shiftAssignment.findUnique({ where: { shiftId_personId: { shiftId: shift.id, personId: person.id } } });
+    if (existing && existing.status !== AssignmentStatus.CANCELADA) throw new ConflictException('Ya tienes este turno confirmado');
     if (existing) {
-      throw new ConflictException(existing.status === AssignmentStatus.CANCELADA ? 'Ya cancelaste este turno; no puedes volver a tomarlo' : 'Ya tienes este turno confirmado');
+      // Quien canceló puede volver a tomar el turno tras una espera configurable
+      const cooldown = Number(await this.config.get('hiring.rejoinCooldownSeconds'));
+      const waitMs = (existing.cancelledAt?.getTime() ?? 0) + cooldown * 1000 - Date.now();
+      if (waitMs > 0) {
+        throw new ConflictException(`Cancelaste este turno hace un momento. Podrás volver a tomarlo en ${Math.ceil(waitMs / 1000)} segundos`);
+      }
     }
     const overlap = await tx.shiftAssignment.findFirst({
       where: {
@@ -163,6 +171,20 @@ export class HiringService {
       select: { shift: { select: { title: true } } },
     });
     if (overlap) throw new ConflictException(`Se cruza con otro turno que ya tienes: "${overlap.shift.title}"`);
+  }
+
+  /**
+   * Crea la asignación o reactiva la que la persona había cancelado en este turno
+   * (el índice único shift_id + person_id se mantiene como barrera contra duplicados).
+   */
+  private async saveAssignment(tx: Tx, data: { shiftId: string; personId: string; agreedAmount: Prisma.Decimal; counterOfferId?: string }) {
+    const distanceMeters = await this.distanceMeters(tx, data.shiftId, data.personId);
+    const reactivated = await tx.shiftAssignment.updateMany({
+      where: { shiftId: data.shiftId, personId: data.personId, status: AssignmentStatus.CANCELADA },
+      data: { status: AssignmentStatus.CONFIRMADA, agreedAmount: data.agreedAmount, counterOfferId: data.counterOfferId ?? null, distanceMeters, acceptedAt: new Date(), cancelledAt: null },
+    });
+    if (reactivated.count) return tx.shiftAssignment.findUniqueOrThrow({ where: { shiftId_personId: { shiftId: data.shiftId, personId: data.personId } } });
+    return tx.shiftAssignment.create({ data: { ...data, distanceMeters } });
   }
 
   private async distanceMeters(tx: Tx, shiftId: string, personId: string): Promise<number | null> {
@@ -212,9 +234,7 @@ export class HiringService {
       const application = await tx.shiftApplication.create({
         data: { shiftId, personId: person.id, type: ApplicationType.ACEPTACION_DIRECTA, status: ApplicationStatus.ACEPTADA },
       });
-      const assignment = await tx.shiftAssignment.create({
-        data: { shiftId, personId: person.id, agreedAmount: shift.amount, distanceMeters: await this.distanceMeters(tx, shiftId, person.id) },
-      });
+      const assignment = await this.saveAssignment(tx, { shiftId, personId: person.id, agreedAmount: shift.amount });
       // Si tenía una contraoferta pendiente y aceptó el valor publicado, se retira
       const own = await tx.counterOffer.findFirst({ where: { shiftId, personId: person.id, status: CounterOfferStatus.PENDIENTE } });
       if (own) {
@@ -358,9 +378,7 @@ export class HiringService {
         return { ok: false as const, reason };
       }
 
-      const assignment = await tx.shiftAssignment.create({
-        data: { shiftId: o.shiftId, personId: o.personId, agreedAmount: o.proposedAmount, counterOfferId: id, distanceMeters: await this.distanceMeters(tx, o.shiftId, o.personId) },
-      });
+      const assignment = await this.saveAssignment(tx, { shiftId: o.shiftId, personId: o.personId, agreedAmount: o.proposedAmount, counterOfferId: id });
       await tx.shiftApplication.update({ where: { id: o.applicationId }, data: { status: ApplicationStatus.ACEPTADA } });
       await tx.counterOfferEvent.create({ data: { counterOfferId: id, status: CounterOfferStatus.ACEPTADA, amount: o.proposedAmount, actorId: user.id } });
       const closed = slot.status === ShiftStatus.CUPO_COMPLETO ? await this.closePendingOffers(tx, o.shiftId, user.id) : [];
