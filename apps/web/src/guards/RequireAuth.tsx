@@ -18,8 +18,8 @@ export function RequireAuth({ roles }: { roles?: Role[] }) {
 }
 
 export function GuestOnly() {
-  const { user, loading } = useAuth();
+  const { user, loading, redirectTo } = useAuth();
   if (loading) return <Loading />;
-  if (user) return <Navigate to={homeFor(user.role)} replace />;
+  if (user) return <Navigate to={redirectTo ?? homeFor(user.role)} replace />;
   return <Outlet />;
 }

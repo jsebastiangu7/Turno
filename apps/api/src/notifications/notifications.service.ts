@@ -1,0 +1,125 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { Prisma } from '@prisma/client';
+import nodemailer, { type Transporter } from 'nodemailer';
+import { PrismaService } from '../prisma/prisma.service.js';
+
+export interface NotificationInput {
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  data?: Prisma.InputJsonValue;
+  /** Enviar también por correo. */
+  email?: boolean;
+}
+
+/** Canal de entrega. Preparado para WhatsApp, SMS o push además del correo. */
+export interface NotificationChannel {
+  readonly name: string;
+  send(to: { email: string }, n: NotificationInput): Promise<void>;
+}
+
+class EmailChannel implements NotificationChannel {
+  readonly name = 'email';
+  private readonly logger = new Logger('Email');
+  private readonly transport?: Transporter;
+
+  constructor(private readonly config: ConfigService) {
+    const host = config.get<string>('SMTP_HOST');
+    if (host) {
+      this.transport = nodemailer.createTransport({
+        host,
+        port: Number(config.get('SMTP_PORT') ?? 587),
+        secure: Number(config.get('SMTP_PORT')) === 465,
+        auth: {
+          user: config.get<string>('SMTP_USER'),
+          pass: config.get<string>('SMTP_PASSWORD'),
+        },
+      });
+    }
+  }
+
+  async send(to: { email: string }, n: NotificationInput) {
+    if (!this.transport) {
+      this.logger.log(`[sin SMTP] ${to.email}: ${n.title}`);
+      return;
+    }
+    const web = this.config.get<string>('WEB_URL') ?? '';
+    await this.transport.sendMail({
+      from:
+        this.config.get<string>('SMTP_FROM') ?? 'Turno <no-responder@turno.co>',
+      to: to.email,
+      subject: `Turno · ${n.title}`,
+      text: `${n.body}\n\n${web}`,
+    });
+  }
+}
+
+/** Notificaciones internas (bandeja en la app) + canales externos. */
+@Injectable()
+export class NotificationsService {
+  private readonly logger = new Logger('Notifications');
+  private readonly channels: NotificationChannel[];
+
+  constructor(
+    private readonly prisma: PrismaService,
+    config: ConfigService,
+  ) {
+    this.channels = [new EmailChannel(config)];
+  }
+
+  async notify(input: NotificationInput): Promise<void> {
+    try {
+      const n = await this.prisma.notification.create({
+        data: {
+          userId: input.userId,
+          type: input.type,
+          title: input.title,
+          body: input.body,
+          data: input.data,
+        },
+        include: { user: { select: { email: true } } },
+      });
+      if (input.email) {
+        for (const ch of this.channels) {
+          ch.send({ email: n.user.email }, input).catch((e: Error) =>
+            this.logger.warn(`${ch.name}: ${e.message}`),
+          );
+        }
+      }
+    } catch (e) {
+      // Una notificación fallida nunca debe tumbar la operación de negocio
+      this.logger.error(`No se pudo notificar ${input.type}`, e as Error);
+    }
+  }
+
+  async notifyAdmins(input: Omit<NotificationInput, 'userId'>) {
+    const admins = await this.prisma.user.findMany({
+      where: { role: 'ADMINISTRADOR', isActive: true },
+      select: { id: true },
+    });
+    await Promise.all(
+      admins.map((a) => this.notify({ ...input, userId: a.id })),
+    );
+  }
+
+  list(userId: string, unreadOnly: boolean) {
+    return this.prisma.notification.findMany({
+      where: { userId, ...(unreadOnly ? { readAt: null } : {}) },
+      orderBy: { createdAt: 'desc' },
+      take: 50,
+    });
+  }
+
+  async markRead(userId: string, id?: string) {
+    await this.prisma.notification.updateMany({
+      where: { userId, readAt: null, ...(id ? { id } : {}) },
+      data: { readAt: new Date() },
+    });
+  }
+
+  unreadCount(userId: string) {
+    return this.prisma.notification.count({ where: { userId, readAt: null } });
+  }
+}

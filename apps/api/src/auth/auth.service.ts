@@ -16,7 +16,15 @@ export interface IssuedTokens {
   accessToken: string;
   refreshToken: string;
   refreshExpiresAt: Date;
+  refreshId: string;
 }
+
+/**
+ * Ventana en la que un refresh token recién rotado aún se acepta. Cubre peticiones
+ * concurrentes legítimas (dos pestañas, reintentos de red) sin abrir la puerta a robos:
+ * pasado este tiempo, reutilizarlo revoca toda la sesión.
+ */
+const ROTATION_GRACE_MS = 15_000;
 
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
@@ -89,7 +97,7 @@ export class AuthService {
     const refreshExpiresAt = new Date(
       Date.now() + this.refreshTtlDays * 86_400_000,
     );
-    await tx.refreshToken.create({
+    const row = await tx.refreshToken.create({
       data: {
         userId: user.id,
         tokenHash: this.hashRefresh(refreshToken),
@@ -99,7 +107,7 @@ export class AuthService {
         userAgent: meta.userAgent,
       },
     });
-    return { accessToken, refreshToken, refreshExpiresAt };
+    return { accessToken, refreshToken, refreshExpiresAt, refreshId: row.id };
   }
 
   private hashRefresh(token: string) {
@@ -122,17 +130,35 @@ export class AuthService {
     if (!stored) throw new UnauthorizedException('Sesión inválida');
 
     if (stored.revokedAt) {
-      await this.prisma.refreshToken.updateMany({
-        where: { familyId: stored.familyId, revokedAt: null },
-        data: { revokedAt: new Date() },
-      });
-      await this.audit.log({
-        userId: stored.userId,
-        action: 'AUTH_REFRESH_REUSE_DETECTED',
-        entity: 'RefreshToken',
-        entityId: stored.familyId,
-        meta,
-      });
+      const rotated = !!stored.replacedBy;
+      const withinGrace =
+        rotated && Date.now() - stored.revokedAt.getTime() < ROTATION_GRACE_MS;
+      if (
+        withinGrace &&
+        stored.user.isActive &&
+        stored.expiresAt > new Date()
+      ) {
+        // Petición concurrente legítima: se emite otro token de la misma sesión
+        const tokens = await this.issueTokens(
+          stored.user,
+          stored.familyId,
+          meta,
+        );
+        return { tokens, user: this.publicUser(stored.user) };
+      }
+      if (rotated) {
+        await this.prisma.refreshToken.updateMany({
+          where: { familyId: stored.familyId, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+        await this.audit.log({
+          userId: stored.userId,
+          action: 'AUTH_REFRESH_REUSE_DETECTED',
+          entity: 'RefreshToken',
+          entityId: stored.familyId,
+          meta,
+        });
+      }
       throw new UnauthorizedException('Sesión inválida');
     }
     if (stored.expiresAt < new Date())
@@ -142,12 +168,18 @@ export class AuthService {
 
     const tokens = await this.prisma.$transaction(async (tx) => {
       // Revocación condicional: si dos peticiones rotan a la vez, solo una gana
+      const tokens = await this.issueTokens(
+        stored.user,
+        stored.familyId,
+        meta,
+        tx,
+      );
       const res = await tx.refreshToken.updateMany({
         where: { id: stored.id, revokedAt: null },
-        data: { revokedAt: new Date() },
+        data: { revokedAt: new Date(), replacedBy: tokens.refreshId },
       });
       if (res.count !== 1) throw new UnauthorizedException('Sesión inválida');
-      return this.issueTokens(stored.user, stored.familyId, meta, tx);
+      return tokens;
     });
     return { tokens, user: this.publicUser(stored.user) };
   }

@@ -7,6 +7,16 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { HealthController } from './health/health.controller.js';
+import { StorageModule } from './storage/storage.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
+import { SystemConfigModule } from './system-config/system-config.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
+import { DocumentsModule } from './documents/documents.module.js';
+import { PersonsModule } from './persons/persons.module.js';
+import { CompaniesModule } from './companies/companies.module.js';
+import { LocationsModule } from './locations/locations.module.js';
+import { AdminModule } from './admin/admin.module.js';
+import { ModerationModule } from './moderation/moderation.module.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
@@ -23,6 +33,16 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js
     PrismaModule,
     AuditModule,
     AuthModule,
+    StorageModule,
+    NotificationsModule,
+    SystemConfigModule,
+    CatalogModule,
+    DocumentsModule,
+    PersonsModule,
+    CompaniesModule,
+    LocationsModule,
+    AdminModule,
+    ModerationModule,
   ],
   controllers: [HealthController],
   providers: [
