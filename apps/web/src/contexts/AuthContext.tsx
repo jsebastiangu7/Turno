@@ -10,15 +10,21 @@ interface AuthState {
   login: (email: string, password: string) => Promise<SessionUser>;
   logout: () => Promise<void>;
   reload: () => Promise<void>;
-  /** Para flujos de registro que ya devuelven sesión. */
-  setSession: (accessToken: string) => Promise<SessionUser>;
+  /** Para flujos de registro que ya devuelven sesión. `redirectTo` indica a dónde ir después. */
+  setSession: (accessToken: string, redirectTo?: string) => Promise<SessionUser>;
+  /** Destino pendiente tras iniciar sesión (lo consume GuestOnly). */
+  redirectTo: string | null;
 }
+
+// Una sola restauración de sesión por carga de página (StrictMode monta los efectos dos veces)
+let restoring: Promise<SessionUser | null> | null = null;
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [redirectTo, setRedirectTo] = useState<string | null>(null);
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -27,8 +33,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       queryClient.clear();
     });
-    authService
-      .restore()
+    restoring ??= authService.restore().finally(() => {
+      restoring = null;
+    });
+    restoring
       .then(setUser)
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
@@ -50,16 +58,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await authService.me());
   }, []);
 
-  const setSession = useCallback(async (accessToken: string) => {
+  const setSession = useCallback(async (accessToken: string, to?: string) => {
     tokenStore.set(accessToken);
     const u = await authService.me();
+    setRedirectTo(to ?? null);
     setUser(u);
     return u;
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, logout, reload, setSession }),
-    [user, loading, login, logout, reload, setSession],
+    () => ({ user, loading, login, logout, reload, setSession, redirectTo }),
+    [user, loading, login, logout, reload, setSession, redirectTo],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

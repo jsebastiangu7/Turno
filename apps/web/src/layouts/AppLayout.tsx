@@ -1,4 +1,6 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { useQuery } from '@tanstack/react-query';
+import { notificationsService } from '../services/notifications.service';
 import { useAuth } from '../contexts/AuthContext';
 import { Icon } from '../components/Icon';
 import { ROLE_LABEL, ROLE_THEME, homeFor } from '../utils/roles';
@@ -17,6 +19,7 @@ export interface NavItem {
 export function AppLayout({ nav }: { nav: NavItem[] }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const notif = useQuery({ queryKey: ['notifications-count'], queryFn: notificationsService.list, refetchInterval: 60_000, enabled: !!user });
   if (!user) return null;
   const theme = ROLE_THEME[user.role];
   const name = user.person ? user.person.firstName : user.company ? user.company.tradeName : user.email;
@@ -36,6 +39,14 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
             ))}
           </nav>
           <span className="header-spacer" />
+          <Link to={`${homeFor(user.role)}/notificaciones`} className="header-btn" style={{ border: 0, position: 'relative' }} aria-label="Notificaciones">
+            🔔
+            {!!notif.data?.unreadCount && (
+              <span className="badge badge-danger" style={{ position: 'absolute', top: -4, right: -6, padding: '0 6px' }}>
+                {notif.data.unreadCount}
+              </span>
+            )}
+          </Link>
           <span className="header-user">{name}</span>
           <button
             className="header-btn"

@@ -9,8 +9,8 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { ConfigService } from '@nestjs/config';
-import type { CookieOptions, Request, Response } from 'express';
+import type { Request, Response } from 'express';
+import { REFRESH_COOKIE, SessionCookies } from './session-cookies.js';
 import { Public } from '../common/decorators/public.decorator.js';
 import {
   CurrentUser,
@@ -20,41 +20,16 @@ import {
   ReqMeta,
   type RequestMeta,
 } from '../common/decorators/request-meta.decorator.js';
-import { AuthService, type IssuedTokens } from './auth.service.js';
+import { AuthService } from './auth.service.js';
 import { ChangePasswordDto, LoginDto } from './dto/auth.dto.js';
-
-export const REFRESH_COOKIE = 'turno_rt';
 
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
   constructor(
     private readonly auth: AuthService,
-    private readonly config: ConfigService,
+    private readonly cookies: SessionCookies,
   ) {}
-
-  private cookieOptions(expires?: Date): CookieOptions {
-    const sameSite =
-      this.config.get<'lax' | 'strict' | 'none'>('COOKIE_SAMESITE') ?? 'lax';
-    return {
-      httpOnly: true,
-      secure:
-        this.config.get('NODE_ENV') === 'production' || sameSite === 'none',
-      sameSite,
-      path: '/api/auth',
-      expires,
-    };
-  }
-
-  /** El refresh token viaja solo en cookie httpOnly; el access token en el cuerpo. */
-  setSession(res: Response, tokens: IssuedTokens) {
-    res.cookie(
-      REFRESH_COOKIE,
-      tokens.refreshToken,
-      this.cookieOptions(tokens.refreshExpiresAt),
-    );
-    return { accessToken: tokens.accessToken };
-  }
 
   @Public()
   @Throttle({ default: { limit: 10, ttl: 60_000 } })
@@ -71,7 +46,7 @@ export class AuthController {
       dto.password,
       meta,
     );
-    return { ...this.setSession(res, tokens), user };
+    return { ...this.cookies.set(res, tokens), user };
   }
 
   @Public()
@@ -91,9 +66,9 @@ export class AuthController {
         req.cookies?.[REFRESH_COOKIE],
         meta,
       );
-      return { ...this.setSession(res, tokens), user };
+      return { ...this.cookies.set(res, tokens), user };
     } catch (err) {
-      res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
+      this.cookies.clear(res);
       throw err;
     }
   }
@@ -108,7 +83,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.auth.logout(req.cookies?.[REFRESH_COOKIE], req.user?.id, meta);
-    res.clearCookie(REFRESH_COOKIE, this.cookieOptions());
+    this.cookies.clear(res);
   }
 
   @ApiBearerAuth()

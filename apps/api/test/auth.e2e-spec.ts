@@ -53,7 +53,7 @@ describe('Autenticación y RBAC (e2e)', () => {
       .expect(401);
   });
 
-  it('rota el refresh token y revoca la familia si se reutiliza uno viejo', async () => {
+  it('rota el refresh token, tolera concurrencia breve y revoca la familia si se reutiliza uno viejo', async () => {
     const { user } = await createUser(app, Role.PERSONA);
     const login = await request(app.getHttpServer())
       .post('/api/auth/login')
@@ -67,7 +67,18 @@ describe('Autenticación y RBAC (e2e)', () => {
     const second = refreshCookie(r1).split(';')[0];
     expect(second).not.toBe(first);
 
-    // Reutilizar el token ya rotado → se revoca toda la familia
+    // Dentro de la ventana de gracia (pestañas concurrentes) el token rotado aún sirve
+    await request(app.getHttpServer())
+      .post('/api/auth/refresh')
+      .set('Cookie', first)
+      .expect(200);
+
+    // Pasada la ventana, reutilizar el token rotado se trata como robo → se revoca toda la familia
+    const prisma = app.get(PrismaService);
+    await prisma.refreshToken.updateMany({
+      where: { userId: user.id, replacedBy: { not: null } },
+      data: { revokedAt: new Date(Date.now() - 60_000) },
+    });
     await request(app.getHttpServer())
       .post('/api/auth/refresh')
       .set('Cookie', first)
@@ -75,6 +86,27 @@ describe('Autenticación y RBAC (e2e)', () => {
     await request(app.getHttpServer())
       .post('/api/auth/refresh')
       .set('Cookie', second)
+      .expect(401);
+    expect(
+      await prisma.auditLog.count({
+        where: { userId: user.id, action: 'AUTH_REFRESH_REUSE_DETECTED' },
+      }),
+    ).toBe(1);
+  });
+
+  it('tras cerrar sesión, el refresh token deja de servir', async () => {
+    const { user } = await createUser(app, Role.PERSONA);
+    const login = await request(app.getHttpServer())
+      .post('/api/auth/login')
+      .send({ email: user.email, password: PASSWORD });
+    const cookie = refreshCookie(login).split(';')[0];
+    await request(app.getHttpServer())
+      .post('/api/auth/logout')
+      .set('Cookie', cookie)
+      .expect(204);
+    await request(app.getHttpServer())
+      .post('/api/auth/refresh')
+      .set('Cookie', cookie)
       .expect(401);
   });
 
