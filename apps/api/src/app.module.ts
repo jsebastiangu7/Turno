@@ -19,6 +19,7 @@ import { AdminModule } from './admin/admin.module.js';
 import { ModerationModule } from './moderation/moderation.module.js';
 import { MatchingModule } from './matching/matching.module.js';
 import { ShiftsModule } from './shifts/shifts.module.js';
+import { HiringModule } from './hiring/hiring.module.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
@@ -47,6 +48,7 @@ import { LoggingInterceptor } from './common/interceptors/logging.interceptor.js
     ModerationModule,
     MatchingModule,
     ShiftsModule,
+    HiringModule,
   ],
   controllers: [HealthController],
   providers: [

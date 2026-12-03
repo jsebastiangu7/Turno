@@ -128,3 +128,41 @@ export interface PersonShiftDetail extends Shift {
   myAssignment: { id: string; status: string; agreedAmount: number } | null;
   myCounterOffer: { id: string; status: string; proposedAmount: number; createdAt: string } | null;
 }
+
+export interface AcceptResult {
+  assignmentId: string;
+  status: string;
+  agreedAmount: number;
+  shift: { id: string; filledSlots: number; requiredSlots: number; status: ShiftStatus; address: string };
+}
+
+export interface MyAssignment {
+  id: string;
+  status: string;
+  agreedAmount: number;
+  acceptedAt: string;
+  cancelledAt: string | null;
+  distanceKm: number | null;
+  viaCounterOffer: boolean;
+  shift: Shift;
+  contact: { name: string; phone: string } | null;
+}
+
+export interface MyCounterOffer {
+  id: string;
+  status: string;
+  originalAmount: number;
+  proposedAmount: number;
+  message: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  shift: Shift;
+}
+
+export interface OfferEvent {
+  status: string;
+  amount: number;
+  note: string | null;
+  createdAt: string;
+  byMe: boolean;
+}

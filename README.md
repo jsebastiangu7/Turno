@@ -75,8 +75,17 @@ cd ../web && npm test
 
 ## Fases
 
-1. **Fundación** — arquitectura, React, NestJS, PostgreSQL/PostGIS, Docker, autenticación, RBAC.
-2. Registro y validación — empresas, personas, documentos, panel administrativo.
-3. Marketplace — turnos multi-cupo, búsqueda, ranking por proximidad, expansión progresiva del radio.
-4. Contratación — aceptaciones, asignaciones, contraofertas, concurrencia atómica.
+1. ✅ **Fundación** — arquitectura, React, NestJS, PostgreSQL/PostGIS, Docker, autenticación, RBAC.
+2. ✅ **Registro y validación** — empresas, personas, documentos, panel administrativo.
+3. ✅ **Marketplace** — turnos multi-cupo, búsqueda, ranking por proximidad, expansión progresiva del radio.
+4. ✅ **Contratación** — aceptaciones, asignaciones, contraofertas, concurrencia atómica.
 5. Operación · 6. Reputación · 7. Administración · 8. Producción.
+
+### Concurrencia de cupos
+
+Un cupo solo se ocupa con un `UPDATE shifts … WHERE filled_slots < required_slots AND status IN ('PUBLICADO','ABIERTO') RETURNING …`
+dentro de la misma transacción que crea la `ShiftAssignment`. PostgreSQL bloquea la fila del turno: si dos personas
+compiten por el último cupo, la segunda no afecta filas y recibe `409 El cupo acaba de ser ocupado por otra persona`.
+Barreras adicionales en la base: `CHECK (filled_slots <= required_slots)`, índice único `(shift_id, person_id)` y un
+índice único parcial que permite una sola contraoferta pendiente por persona. Orden de bloqueo fijo
+(persona → turno → contraofertas) para evitar interbloqueos. Pruebas: `apps/api/test/hiring.e2e-spec.ts`.

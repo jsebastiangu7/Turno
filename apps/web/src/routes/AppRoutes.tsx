@@ -8,6 +8,7 @@ import { RegisterPersonPage } from '../pages/public/RegisterPersonPage';
 import { RegisterCompanyPage } from '../pages/public/RegisterCompanyPage';
 import { PersonFeedPage } from '../pages/persona/PersonFeedPage';
 import { PersonShiftDetailPage } from '../pages/persona/PersonShiftDetailPage';
+import { MyShiftsPage } from '../pages/persona/MyShiftsPage';
 import { CompanyDashboardPage } from '../pages/empresa/CompanyDashboardPage';
 import { ShiftFormPage } from '../pages/empresa/ShiftFormPage';
 import { CompanyShiftDetailPage } from '../pages/empresa/CompanyShiftDetailPage';
@@ -26,6 +27,7 @@ import { AdminAuditPage } from '../pages/admin/AdminAuditPage';
 
 const PERSONA_NAV: NavItem[] = [
   { to: '/persona', label: 'Turnos', icon: 'search', end: true },
+  { to: '/persona/mis-turnos', label: 'Mis turnos', icon: 'check' },
   { to: '/persona/documentos', label: 'Documentos', icon: 'file' },
   { to: '/persona/perfil', label: 'Perfil', icon: 'user' },
 ];
@@ -60,6 +62,7 @@ export function AppRoutes() {
         <Route path="/persona" element={<AppLayout nav={PERSONA_NAV} />}>
           <Route index element={<PersonFeedPage />} />
           <Route path="turnos/:id" element={<PersonShiftDetailPage />} />
+          <Route path="mis-turnos" element={<MyShiftsPage />} />
           <Route path="documentos" element={<DocumentsPage />} />
           <Route path="perfil" element={<PersonProfilePage />} />
           <Route path="notificaciones" element={<NotificationsPage />} />
