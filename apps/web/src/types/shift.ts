@@ -11,6 +11,13 @@ export type ShiftStatus =
   | 'CANCELADO';
 export type PaymentType = 'FIJO' | 'NEGOCIABLE';
 export type RateUnit = 'POR_TURNO' | 'POR_HORA';
+export type UniformItem = 'CAMISA' | 'PANTALON' | 'GORRA' | 'CALZADO' | 'CHALECO';
+export type Sizes = Partial<Record<'camisa' | 'pantalon' | 'calzado' | 'gorra' | 'chaleco', string>> & { estaturaCm?: number };
+export interface SkillMatch {
+  pct: number;
+  matched: string[];
+  missing: string[];
+}
 
 /** Turno tal como lo entrega la API: nunca incluye coordenadas. */
 export interface Shift {
@@ -27,6 +34,9 @@ export interface Shift {
   requirements: string[];
   requiredSkills: string[];
   minAge: number | null;
+  uniformItems: UniformItem[];
+  uniformReturnable: boolean;
+  foodDetails: string | null;
   requiredSlots: number;
   filledSlots: number;
   availableSlots: number;
@@ -38,6 +48,8 @@ export interface Shift {
   benefits: CatalogItem[];
   company: { id: string; tradeName: string; ratingAvg: number; ratingCount: number; city: string };
   publishedAt: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
   createdAt: string;
 }
 
@@ -59,7 +71,26 @@ export interface ShiftAssignmentRow {
   agreedAmount: number;
   acceptedAt: string;
   distanceKm: number | null;
-  person: { id: string; firstName: string; lastName: string; phone: string | null; occupation: string | null; ratingAvg: number; ratingCount: number; hasPhoto: boolean };
+  startedAt: string | null;
+  finishedAt: string | null;
+  startedBy: 'PERSONA' | 'EMPRESA' | null;
+  finishedBy: 'PERSONA' | 'EMPRESA' | null;
+  checkInMeters: number | null;
+  checkOutMeters: number | null;
+  person: CompanyPersonView & { phone: string | null; hasPhoto: boolean };
+}
+
+/** Persona vista por la empresa. Tallas y alergias solo llegan si el turno entrega dotación / alimentación. */
+export interface CompanyPersonView {
+  id: string;
+  firstName: string;
+  lastName: string;
+  occupation: string | null;
+  ratingAvg: number;
+  ratingCount: number;
+  skillMatch: SkillMatch;
+  sizes: Sizes | null;
+  dietaryNotes: string | null;
 }
 
 export interface PendingCounterOffer {
@@ -68,10 +99,11 @@ export interface PendingCounterOffer {
   proposedAmount: number;
   message: string | null;
   createdAt: string;
-  person: { id: string; firstName: string; lastName: string; occupation: string | null; ratingAvg: number; ratingCount: number };
+  person: CompanyPersonView;
 }
 
 export interface CompanyShiftDetail extends Shift {
+  checkInOpensAt: string;
   assignments: ShiftAssignmentRow[];
   counterOffers: PendingCounterOffer[];
 }
@@ -86,6 +118,7 @@ export interface Candidate {
   name: string;
   occupation: string | null;
   skills: string[];
+  skillMatch: SkillMatch;
   ratingAvg: number;
   ratingCount: number;
   hasPhoto: boolean;
@@ -108,6 +141,7 @@ export interface CandidatesResult {
 
 export interface FeedShift extends Shift {
   meetsRequirements: boolean;
+  missingSkills: string[];
   alreadyAssigned: boolean;
   pendingCounterOffer: boolean;
   outsideMaxRadius?: boolean;
@@ -123,9 +157,11 @@ export interface NearbyResult {
 
 export interface PersonShiftDetail extends Shift {
   meetsRequirements: boolean;
+  missingSkills: string[];
   canAccept: boolean;
   validationStatus: string;
-  myAssignment: { id: string; status: string; agreedAmount: number } | null;
+  checkInOpensAt: string;
+  myAssignment: { id: string; status: string; agreedAmount: number; startedAt: string | null; finishedAt: string | null } | null;
   myCounterOffer: { id: string; status: string; proposedAmount: number; createdAt: string } | null;
 }
 
@@ -142,6 +178,9 @@ export interface MyAssignment {
   agreedAmount: number;
   acceptedAt: string;
   cancelledAt: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  checkInOpensAt: string;
   distanceKm: number | null;
   viaCounterOffer: boolean;
   shift: Shift;

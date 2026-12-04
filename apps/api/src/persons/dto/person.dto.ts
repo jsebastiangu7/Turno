@@ -67,7 +67,7 @@ export class AvailabilityDto {
 
 const trimOrUndef = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() || undefined : value;
-const SIZE = /^[A-Za-z0-9 .\/-]{1,10}$/;
+const SIZE = /^[A-Za-z0-9 ./-]{1,10}$/;
 const SIZE_MSG = 'Talla inválida (máx. 10 caracteres)';
 
 /** Tallas y medidas para la dotación. Todas opcionales. */

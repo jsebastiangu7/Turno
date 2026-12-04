@@ -454,6 +454,7 @@ export class HiringService {
       take: 100,
       include: { shift: { include: { ...SHIFT_INCLUDE, company: { select: { id: true, tradeName: true, ratingAvg: true, ratingCount: true, city: true, contactName: true, contactPhone: true } } } } },
     });
+    const earlyMin = Number(await this.config.get('attendance.checkInEarlyMinutes'));
     return items.map((a) => {
       const active = a.status === AssignmentStatus.CONFIRMADA || a.status === AssignmentStatus.EN_CURSO;
       return {
@@ -464,6 +465,7 @@ export class HiringService {
         cancelledAt: a.cancelledAt,
         startedAt: a.startedAt,
         finishedAt: a.finishedAt,
+        checkInOpensAt: new Date(a.shift.startsAt.getTime() - earlyMin * 60_000),
         distanceKm: approxKm(a.distanceMeters),
         viaCounterOffer: !!a.counterOfferId,
         shift: presentShift(a.shift, { showAddress: active }),

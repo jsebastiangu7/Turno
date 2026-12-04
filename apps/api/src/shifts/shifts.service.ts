@@ -279,10 +279,11 @@ export class ShiftsService {
       });
       if (res.count !== 1) throw new ConflictException('Este turno no se puede cancelar (no existe, ya empezó o ya terminó)');
       const assignments = await tx.shiftAssignment.findMany({
-        where: { shiftId: id, status: AssignmentStatus.CONFIRMADA },
+        where: { shiftId: id, status: { in: [AssignmentStatus.CONFIRMADA, AssignmentStatus.EN_CURSO] } },
         select: { id: true, person: { select: { userId: true } } },
       });
-      await tx.shiftAssignment.updateMany({ where: { shiftId: id, status: AssignmentStatus.CONFIRMADA }, data: { status: AssignmentStatus.CANCELADA, cancelledAt: new Date() } });
+      // Incluye a quien ya marcó llegada antes de la hora de inicio
+      await tx.shiftAssignment.updateMany({ where: { shiftId: id, status: { in: [AssignmentStatus.CONFIRMADA, AssignmentStatus.EN_CURSO] } }, data: { status: AssignmentStatus.CANCELADA, cancelledAt: new Date() } });
       const pending = await tx.counterOffer.findMany({ where: { shiftId: id, status: CounterOfferStatus.PENDIENTE }, select: { person: { select: { userId: true } } } });
       await tx.counterOffer.updateMany({ where: { shiftId: id, status: CounterOfferStatus.PENDIENTE }, data: { status: CounterOfferStatus.RECHAZADA, decidedAt: new Date(), decidedById: user.id } });
       await this.audit.log({ userId: user.id, action: 'SHIFT_CANCELLED', entity: 'Shift', entityId: id, metadata: { reason: reason ?? null, assignmentsCancelled: assignments.length }, meta }, tx);

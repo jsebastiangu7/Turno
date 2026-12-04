@@ -21,6 +21,7 @@ const MAP: Record<string, { label: string; tone: string }> = {
   CONFIRMADA: { label: 'Confirmada', tone: 'success' },
   FINALIZADA: { label: 'Finalizada', tone: '' },
   CANCELADA: { label: 'Cancelada', tone: 'danger' },
+  NO_ASISTIO: { label: 'No asistió', tone: 'danger' },
   ACEPTADA: { label: 'Aceptada', tone: 'success' },
   RECHAZADA: { label: 'Rechazada', tone: 'danger' },
   RETIRADA: { label: 'Retirada', tone: '' },

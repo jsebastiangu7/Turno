@@ -8,6 +8,8 @@ import { Button, Input, Modal, StatusBadge, Textarea } from '../../components/ui
 import type { PersonShiftDetail } from '../../types/shift';
 import { formatMoney } from '../../utils/format';
 import { payLabel, whenLabel } from '../../components/ShiftBits';
+import { AttendanceBar } from '../../components/AttendanceBar';
+import { useNow } from '../../hooks/useNow';
 
 /**
  * Acciones de la persona: aceptar al valor publicado, proponer otro valor (turnos negociables),
@@ -23,6 +25,7 @@ export function ShiftActions({ shift, onChange }: { shift: PersonShiftDetail; on
   const [amount, setAmount] = useState<number | ''>('');
   const [message, setMessage] = useState('');
   const [reason, setReason] = useState('');
+  const now = useNow();
 
   const done = () => {
     onChange();
@@ -79,13 +82,14 @@ export function ShiftActions({ shift, onChange }: { shift: PersonShiftDetail; on
     return (
       <section className="card card-accent stack">
         <div className="row-between">
-          <h2>Estás confirmado</h2>
+          <h2>{a.status === 'NO_ASISTIO' ? 'Inasistencia registrada' : a.status === 'FINALIZADA' ? 'Turno terminado' : 'Estás confirmado'}</h2>
           <StatusBadge status={a.status} />
         </div>
         <p className="small">
-          Valor pactado: <strong>{formatMoney(a.agreedAmount)}</strong>. Preséntate puntual en la dirección indicada.
+          Valor pactado: <strong>{formatMoney(a.agreedAmount)}</strong>.{a.status === 'CONFIRMADA' && ' Preséntate puntual en la dirección indicada.'}
         </p>
-        {a.status === 'CONFIRMADA' && (
+        <AttendanceBar assignment={a} shift={shift} checkInOpensAt={shift.checkInOpensAt} onChange={done} />
+        {a.status === 'CONFIRMADA' && new Date(shift.startsAt).getTime() > now && (
           <Button variant="secondary" onClick={() => setCancelOpen(true)}>
             No puedo asistir
           </Button>
@@ -112,10 +116,13 @@ export function ShiftActions({ shift, onChange }: { shift: PersonShiftDetail; on
     );
   }
   if (!open) return <div className="alert">Este turno ya no tiene cupos disponibles.</div>;
-  if (!shift.meetsRequirements) return <div className="alert alert-warning">Te faltan habilidades obligatorias para este turno. Si las tienes, agrégalas en tu perfil.</div>;
-
   return (
     <section className="card stack">
+      {shift.missingSkills.length > 0 && (
+        <div className="small muted">
+          La empresa busca también: {shift.missingSkills.join(', ')}. Puedes aceptar igual; si las tienes, agrégalas a tu perfil para que la empresa lo vea.
+        </div>
+      )}
       {a?.status === 'CANCELADA' && <div className="small muted">Cancelaste tu participación en este turno. Si aún hay cupo, puedes volver a tomarlo.</div>}
       {o?.status === 'PENDIENTE' ? (
         <div className="alert row-between">
