@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link } from 'react-router';
@@ -72,6 +72,8 @@ export function RegisterCompanyPage() {
     handleSubmit,
     trigger,
     watch,
+    getValues,
+    setError: setFieldError,
     formState: { errors, isSubmitting },
   } = useForm<FormIn, unknown, Form>({
     resolver: zodResolver(schema),
@@ -80,7 +82,25 @@ export function RegisterCompanyPage() {
   const dv = nitCheckDigit(watch('nit') ?? '');
 
   const next = async () => {
-    if (await trigger(STEPS[step].fields)) setStep((s) => s + 1);
+    setError(null);
+    if (!(await trigger(STEPS[step].fields))) return;
+    // Las validaciones cruzadas (dígito de verificación) solo corren con el formulario completo:
+    // se revisan aquí para no descubrirlas al final, en un paso que ya no está visible.
+    if (step === 0) {
+      const expected = nitCheckDigit(getValues('nit') ?? '');
+      if (expected !== null && expected !== Number(getValues('verificationDigit'))) {
+        setFieldError('verificationDigit', { type: 'manual', message: `No corresponde al NIT (debería ser ${expected})` });
+        return;
+      }
+    }
+    setStep((s) => s + 1);
+  };
+
+  // Si al enviar hay errores en un paso anterior, se lleva al usuario a ese paso y se le avisa.
+  const onInvalid = (errs: FieldErrors<FormIn>) => {
+    const target = STEPS.findIndex((s) => s.fields.some((f) => errs[f]));
+    if (target >= 0 && target !== step) setStep(target);
+    setError(`Revisa los campos marcados en el paso "${STEPS[target >= 0 ? target : step].title}".`);
   };
 
   const onSubmit = async (d: Form) => {
@@ -136,7 +156,7 @@ export function RegisterCompanyPage() {
             {error}
           </div>
         )}
-        <form className="stack" onSubmit={handleSubmit(onSubmit)} noValidate>
+        <form className="stack" onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate>
           {step === 0 && (
             <>
               <Input label="Razón social" {...register('legalName')} error={errors.legalName?.message} />

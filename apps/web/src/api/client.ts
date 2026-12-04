@@ -65,16 +65,22 @@ function buildUrl(path: string, query?: Record<string, unknown>) {
 export async function api<T = unknown>(path: string, opts: Options = {}, retried = false): Promise<T> {
   const { body, query, headers, ...rest } = opts;
   const isForm = body instanceof FormData;
-  const res = await fetch(buildUrl(path, query), {
-    ...rest,
-    credentials: 'include',
-    headers: {
-      ...(isForm || body === undefined ? {} : { 'Content-Type': 'application/json' }),
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      ...headers,
-    },
-    body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
-  });
+  let res: Response;
+  try {
+    res = await fetch(buildUrl(path, query), {
+      ...rest,
+      credentials: 'include',
+      headers: {
+        ...(isForm || body === undefined ? {} : { 'Content-Type': 'application/json' }),
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+        ...headers,
+      },
+      body: body === undefined ? undefined : isForm ? (body as FormData) : JSON.stringify(body),
+    });
+  } catch {
+    // fetch solo falla así por red caída, CORS o servidor dormido: nunca dejar al usuario sin mensaje.
+    throw new ApiError(0, 'No pudimos conectar con el servidor. Revisa tu conexión e inténtalo de nuevo en unos segundos.');
+  }
 
   if (res.status === 401 && !retried && !path.startsWith('/auth/')) {
     const token = await refreshOnce();
