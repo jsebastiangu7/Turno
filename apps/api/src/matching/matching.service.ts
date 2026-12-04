@@ -3,7 +3,7 @@ import { Prisma, ShiftStatus, ValidationStatus } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SystemConfigService } from '../system-config/system-config.service.js';
 import { approxKm } from '../common/utils/geo.js';
-import { computeFactors, expandRadius, hourlyRate, meetsSkills, score, type PersonTraits, type RankingWeights, type ShiftTraits, type Slot } from './ranking.js';
+import { computeFactors, expandRadius, hourlyRate, meetsSkills, score, skillMatch, type PersonTraits, type RankingWeights, type ShiftTraits, type Slot } from './ranking.js';
 
 export const OPEN_STATUSES: ShiftStatus[] = [ShiftStatus.PUBLICADO, ShiftStatus.ABIERTO];
 
@@ -114,6 +114,7 @@ export class MatchingService {
   }
 
   meetsSkills = meetsSkills;
+  skillMatch = skillMatch;
   expandRadius = expandRadius;
   approxKm = approxKm;
 }

@@ -118,10 +118,14 @@ describe('Contratación: aceptaciones, contraofertas y concurrencia (e2e)', () =
     expect(forCompany.body.assignments[0].person.phone).toBe('3001234567');
   });
 
-  it('valida requisitos: habilidades obligatorias y cruce de horarios', async () => {
+  it('valida requisitos: las habilidades no bloquean (coincidencia parcial) y el cruce de horarios sí', async () => {
     const p = await quickPerson({ skills: ['Logística'] });
-    const needsBartender = await createShift({ requiredSkills: ['Bartender'] });
-    await http().post(`/api/shifts/${needsBartender.id}/accept`).set(bearer(p.token)).expect(403);
+    const needsBartender = await createShift({ requiredSkills: ['Bartender', 'Logística'] });
+    const detail = await http().get(`/api/shifts/${needsBartender.id}`).set(bearer(p.token)).expect(200);
+    expect(detail.body.missingSkills).toEqual(['Bartender']);
+    await http().post(`/api/shifts/${needsBartender.id}/accept`).set(bearer(p.token)).expect(201);
+    const forCompany = await http().get(`/api/shifts/${needsBartender.id}`).set(bearer(company.token)).expect(200);
+    expect(forCompany.body.assignments[0].person.skillMatch).toEqual({ pct: 50, matched: ['Logística'], missing: ['Bartender'] });
 
     const first = await createShift({ requiredSlots: 2 });
     const s = await prisma.shift.findUniqueOrThrow({ where: { id: first.id } });

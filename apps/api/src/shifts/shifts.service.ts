@@ -5,11 +5,25 @@ import { AuditService } from '../audit/audit.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { MatchingService, OPEN_STATUSES } from '../matching/matching.service.js';
 import { approxKm } from '../common/utils/geo.js';
+import { SystemConfigService } from '../system-config/system-config.service.js';
 import type { AuthUser } from '../common/decorators/current-user.decorator.js';
 import type { RequestMeta } from '../common/decorators/request-meta.decorator.js';
 import type { AdminShiftsQueryDto, CreateShiftDto, MyShiftsQueryDto, SearchShiftsDto, ShiftLocationDto, UpdateShiftDto } from './dto/shift.dto.js';
 
 const MIN_LEAD_MINUTES = 30;
+
+/** Datos de una persona que ve la empresa en su turno (las tallas y alergias se filtran según el turno). */
+const COMPANY_PERSON_SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  occupation: true,
+  ratingAvg: true,
+  ratingCount: true,
+  skills: true,
+  sizes: true,
+  dietaryNotes: true,
+} satisfies Prisma.PersonProfileSelect;
 const MAX_DURATION_HOURS = 24;
 
 export const SHIFT_INCLUDE = {
@@ -19,6 +33,11 @@ export const SHIFT_INCLUDE = {
 } satisfies Prisma.ShiftInclude;
 
 type ShiftWithRelations = Prisma.ShiftGetPayload<{ include: typeof SHIFT_INCLUDE }>;
+
+/** ¿El turno ofrece alimentación? (beneficio del catálogo o detalle escrito por la empresa) */
+export function offersFood(s: { foodDetails: string | null; benefits: { benefit: { name: string } }[] }) {
+  return !!s.foodDetails || s.benefits.some((b) => /aliment/i.test(b.benefit.name));
+}
 
 /** Vista pública de un turno: sin coordenadas; la dirección exacta solo para participantes. */
 export function presentShift(s: ShiftWithRelations, opts: { showAddress: boolean; distanceMeters?: number | null }) {
@@ -36,6 +55,9 @@ export function presentShift(s: ShiftWithRelations, opts: { showAddress: boolean
     requirements: s.requirements,
     requiredSkills: s.requiredSkills,
     minAge: s.minAge,
+    uniformItems: s.uniformItems,
+    uniformReturnable: s.uniformReturnable,
+    foodDetails: s.foodDetails,
     requiredSlots: s.requiredSlots,
     filledSlots: s.filledSlots,
     availableSlots: Math.max(s.requiredSlots - s.filledSlots, 0),
@@ -48,6 +70,8 @@ export function presentShift(s: ShiftWithRelations, opts: { showAddress: boolean
     company: { ...s.company, ratingAvg: Number(s.company.ratingAvg) },
     publishedAt: s.publishedAt,
     filledAt: s.filledAt,
+    startedAt: s.startedAt,
+    finishedAt: s.finishedAt,
     createdAt: s.createdAt,
   };
 }
@@ -59,6 +83,7 @@ export class ShiftsService {
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
     private readonly matching: MatchingService,
+    private readonly config: SystemConfigService,
   ) {}
 
   // ───────────────────────── Empresa ─────────────────────────
@@ -136,11 +161,12 @@ export class ShiftsService {
       const [row] = await tx.$queryRaw<{ id: string }[]>`
         INSERT INTO shifts (id, company_id, sector_id, title, description, starts_at, ends_at, payment_type, rate_unit, amount,
                             requirements, required_skills, min_age, required_slots, status, location_name, address, city, location,
-                            published_at, updated_at)
+                            uniform_items, uniform_returnable, food_details, published_at, updated_at)
         VALUES (gen_random_uuid(), ${company.id}::uuid, ${dto.sectorId}::uuid, ${dto.title}, ${dto.description}, ${startsAt}, ${endsAt},
                 ${dto.paymentType}::"PaymentType", ${dto.rateUnit ?? 'POR_TURNO'}::"RateUnit", ${dto.amount},
                 ${dto.requirements ?? []}::text[], ${dto.requiredSkills ?? []}::text[], ${dto.minAge ?? null}::int, ${dto.requiredSlots},
                 ${status}::"ShiftStatus", ${dto.location.locationName ?? null}, ${loc.address}, ${loc.city}, ${loc.point},
+                ${dto.uniformItems ?? []}::"UniformItem"[], ${dto.uniformReturnable ?? false}, ${dto.foodDetails || null},
                 ${publish ? new Date() : null}::timestamptz, now())
         RETURNING id`;
       if (dto.benefitIds?.length) {
@@ -209,6 +235,9 @@ export class ShiftsService {
           amount: dto.amount,
           requiredSkills: dto.requiredSkills,
           minAge: dto.minAge,
+          uniformItems: dto.uniformItems,
+          uniformReturnable: dto.uniformReturnable,
+          foodDetails: dto.foodDetails === undefined ? undefined : dto.foodDetails || null,
         },
       });
       if (dto.location) {
@@ -332,7 +361,13 @@ export class ShiftsService {
             agreedAmount: true,
             acceptedAt: true,
             distanceMeters: true,
-            person: { select: { id: true, firstName: true, lastName: true, phone: true, occupation: true, ratingAvg: true, ratingCount: true, photoKey: true } },
+            startedAt: true,
+            finishedAt: true,
+            startedBy: true,
+            finishedBy: true,
+            checkInMeters: true,
+            checkOutMeters: true,
+            person: { select: { ...COMPANY_PERSON_SELECT, phone: true, photoKey: true } },
           },
         },
         counterOffers: {
@@ -344,21 +379,41 @@ export class ShiftsService {
             proposedAmount: true,
             message: true,
             createdAt: true,
-            person: { select: { id: true, firstName: true, lastName: true, occupation: true, ratingAvg: true, ratingCount: true } },
+            person: { select: COMPANY_PERSON_SELECT },
           },
         },
       },
     });
     if (!s) throw new NotFoundException('Turno no encontrado');
+    // Datos sensibles mínimos: tallas solo si el turno entrega dotación; alergias solo si ofrece alimentación,
+    // y nunca de personas que cancelaron.
+    const showSizes = s.uniformItems.length > 0;
+    const showDiet = offersFood(s);
+    const personView = (p: Prisma.PersonProfileGetPayload<{ select: typeof COMPANY_PERSON_SELECT }>, active: boolean) => ({
+      id: p.id,
+      firstName: p.firstName,
+      lastName: p.lastName,
+      occupation: p.occupation,
+      ratingAvg: Number(p.ratingAvg),
+      ratingCount: p.ratingCount,
+      skillMatch: this.matching.skillMatch(p.skills, s.requiredSkills),
+      sizes: active && showSizes ? (p.sizes as Record<string, string | number>) : null,
+      dietaryNotes: active && showDiet ? p.dietaryNotes : null,
+    });
+    const earlyMin = Number(await this.config.get('attendance.checkInEarlyMinutes'));
     return {
       ...presentShift(s, { showAddress: true }),
-      assignments: s.assignments.map(({ person, distanceMeters, ...a }) => ({
-        ...a,
-        agreedAmount: Number(a.agreedAmount),
-        distanceKm: approxKm(distanceMeters),
-        person: { id: person.id, firstName: person.firstName, lastName: person.lastName, phone: a.status === 'CONFIRMADA' || a.status === 'EN_CURSO' ? person.phone : null, occupation: person.occupation, ratingAvg: Number(person.ratingAvg), ratingCount: person.ratingCount, hasPhoto: !!person.photoKey },
-      })),
-      counterOffers: s.counterOffers.map((c) => ({ ...c, originalAmount: Number(c.originalAmount), proposedAmount: Number(c.proposedAmount), person: { ...c.person, ratingAvg: Number(c.person.ratingAvg) } })),
+      checkInOpensAt: new Date(s.startsAt.getTime() - earlyMin * 60_000),
+      assignments: s.assignments.map(({ person, distanceMeters, ...a }) => {
+        const active = a.status !== 'CANCELADA';
+        return {
+          ...a,
+          agreedAmount: Number(a.agreedAmount),
+          distanceKm: approxKm(distanceMeters),
+          person: { ...personView(person, active), phone: a.status === 'CONFIRMADA' || a.status === 'EN_CURSO' ? person.phone : null, hasPhoto: !!person.photoKey },
+        };
+      }),
+      counterOffers: s.counterOffers.map((c) => ({ ...c, originalAmount: Number(c.originalAmount), proposedAmount: Number(c.proposedAmount), person: personView(c.person, true) })),
     };
   }
 
@@ -382,7 +437,7 @@ export class ShiftsService {
     const byId = new Map(persons.map((p) => [p.id, p]));
     const eligible = rows
       .map((r) => ({ person: byId.get(r.id)!, distanceKm: (r.meters ?? 0) / 1000 }))
-      .filter((r) => r.person && this.matching.meetsSkills(r.person.skills, shift.requiredSkills));
+      .filter((r) => r.person);
 
     const expansion = this.matching.expandRadius(eligible, settings.radiiKm, settings.maxRadiusKm, target);
     const shiftTraits = this.matching.toShiftTraits(shift);
@@ -402,6 +457,7 @@ export class ShiftsService {
         name: `${item.person.firstName} ${item.person.lastName.charAt(0)}.`,
         occupation: item.person.occupation,
         skills: item.person.skills,
+        skillMatch: this.matching.skillMatch(item.person.skills, shift.requiredSkills),
         ratingAvg: Number(item.person.ratingAvg),
         ratingCount: item.person.ratingCount,
         hasPhoto: !!item.person.photoKey,
@@ -441,6 +497,7 @@ export class ShiftsService {
           meters: r.meters,
           extra: {
             meetsRequirements: this.matching.meetsSkills(person.skills, s.requiredSkills),
+            missingSkills: this.matching.skillMatch(person.skills, s.requiredSkills).missing,
             alreadyAssigned: assigned.has(s.id),
             pendingCounterOffer: pending.has(s.id),
           },
@@ -509,12 +566,17 @@ export class ShiftsService {
       SELECT ST_Distance(s.location, p.location) AS meters FROM shifts s, person_profiles p
       WHERE s.id = ${id}::uuid AND p.id = ${person.id}::uuid AND p.location IS NOT NULL`;
     const offer = await this.prisma.counterOffer.findFirst({ where: { shiftId: id, personId: person.id }, orderBy: { createdAt: 'desc' } });
+    const earlyMin = Number(await this.config.get('attendance.checkInEarlyMinutes'));
     return {
+      checkInOpensAt: new Date(s.startsAt.getTime() - earlyMin * 60_000),
       ...presentShift(s, { showAddress: !!assignment && assignment.status !== AssignmentStatus.CANCELADA, distanceMeters: row?.meters ?? null }),
       meetsRequirements: this.matching.meetsSkills(person.skills, s.requiredSkills),
+      missingSkills: this.matching.skillMatch(person.skills, s.requiredSkills).missing,
       canAccept: person.validationStatus === ValidationStatus.VALIDADO,
       validationStatus: person.validationStatus,
-      myAssignment: assignment ? { id: assignment.id, status: assignment.status, agreedAmount: Number(assignment.agreedAmount) } : null,
+      myAssignment: assignment
+        ? { id: assignment.id, status: assignment.status, agreedAmount: Number(assignment.agreedAmount), startedAt: assignment.startedAt, finishedAt: assignment.finishedAt }
+        : null,
       myCounterOffer: offer ? { id: offer.id, status: offer.status, proposedAmount: Number(offer.proposedAmount), createdAt: offer.createdAt } : null,
     };
   }

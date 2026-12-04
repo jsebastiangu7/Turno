@@ -144,9 +144,7 @@ export class HiringService {
     person: { id: string; skills: string[]; birthDate: Date },
     shift: { id: string; requiredSkills: string[]; minAge: number | null; startsAt: Date; endsAt: Date },
   ) {
-    if (!this.matching.meetsSkills(person.skills, shift.requiredSkills)) {
-      throw new ForbiddenException(`Este turno exige: ${shift.requiredSkills.join(', ')}. Agrégalas a tu perfil si las tienes.`);
-    }
+    // Las habilidades solicitadas NO bloquean: la empresa ve el % de coincidencia y las faltantes
     if (shift.minAge) {
       const limit = new Date(shift.startsAt);
       limit.setFullYear(limit.getFullYear() - shift.minAge);
@@ -441,8 +439,15 @@ export class HiringService {
     const now = new Date();
     const where: Prisma.ShiftAssignmentWhereInput =
       view === 'historial'
-        ? { personId: person.id, OR: [{ status: { in: [AssignmentStatus.FINALIZADA, AssignmentStatus.CANCELADA] } }, { shift: { endsAt: { lt: now } } }] }
-        : { personId: person.id, status: { in: [AssignmentStatus.CONFIRMADA, AssignmentStatus.EN_CURSO] }, shift: { endsAt: { gte: now } } };
+        ? {
+            personId: person.id,
+            OR: [
+              { status: { in: [AssignmentStatus.FINALIZADA, AssignmentStatus.CANCELADA, AssignmentStatus.NO_ASISTIO] } },
+              { status: AssignmentStatus.CONFIRMADA, shift: { endsAt: { lt: now } } },
+            ],
+          }
+        : // Un turno en curso sigue en "próximos" aunque ya haya pasado la hora de fin, hasta registrar la salida
+          { personId: person.id, OR: [{ status: AssignmentStatus.EN_CURSO }, { status: AssignmentStatus.CONFIRMADA, shift: { endsAt: { gte: now } } }] };
     const items = await this.prisma.shiftAssignment.findMany({
       where,
       orderBy: { shift: { startsAt: view === 'historial' ? 'desc' : 'asc' } },
@@ -457,6 +462,8 @@ export class HiringService {
         agreedAmount: Number(a.agreedAmount),
         acceptedAt: a.acceptedAt,
         cancelledAt: a.cancelledAt,
+        startedAt: a.startedAt,
+        finishedAt: a.finishedAt,
         distanceKm: approxKm(a.distanceMeters),
         viaCounterOffer: !!a.counterOfferId,
         shift: presentShift(a.shift, { showAddress: active }),

@@ -1,12 +1,13 @@
 import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiConflictResponse, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsNumber, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { IsIn, IsLatitude, IsLongitude, IsNumber, IsOptional, IsString, Max, MaxLength, Min, ValidateIf } from 'class-validator';
 import { Role } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { CurrentUser, type AuthUser } from '../common/decorators/current-user.decorator.js';
 import { ReqMeta, type RequestMeta } from '../common/decorators/request-meta.decorator.js';
 import { HiringService } from './hiring.service.js';
+import { AttendanceService } from './attendance.service.js';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() || undefined : value);
 
@@ -23,11 +24,53 @@ class AssignmentsQueryDto {
   @ApiPropertyOptional({ enum: ['proximos', 'historial'] }) @IsOptional() @IsIn(['proximos', 'historial']) view?: string;
 }
 
+/** Ubicación opcional al marcar llegada/salida: si se envía, van latitud y longitud juntas. */
+class CheckPointDto {
+  @ApiPropertyOptional() @ValidateIf((o: CheckPointDto) => o.lng !== undefined || o.lat !== undefined) @IsNumber() @IsLatitude() lat?: number;
+  @ApiPropertyOptional() @ValidateIf((o: CheckPointDto) => o.lng !== undefined || o.lat !== undefined) @IsNumber() @IsLongitude() lng?: number;
+}
+
 @ApiTags('contratación')
 @ApiBearerAuth()
 @Controller()
 export class HiringController {
-  constructor(private readonly hiring: HiringService) {}
+  constructor(
+    private readonly hiring: HiringService,
+    private readonly attendance: AttendanceService,
+  ) {}
+
+  // ───── Asistencia (persona o empresa) ─────
+  @Roles(Role.PERSONA, Role.EMPRESA)
+  @Post('assignments/:id/check-in')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Marcar llegada (iniciar turno). La persona o la empresa; ubicación opcional' })
+  checkIn(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CheckPointDto, @ReqMeta() meta: RequestMeta) {
+    return this.attendance.checkIn(u, id, dto, meta);
+  }
+
+  @Roles(Role.PERSONA, Role.EMPRESA)
+  @Post('assignments/:id/check-out')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Marcar salida (terminar turno). La persona o la empresa; ubicación opcional' })
+  checkOut(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: CheckPointDto, @ReqMeta() meta: RequestMeta) {
+    return this.attendance.checkOut(u, id, dto, meta);
+  }
+
+  @Roles(Role.EMPRESA)
+  @Post('assignments/:id/no-show')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Registrar que una persona confirmada no asistió' })
+  noShow(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ReqMeta() meta: RequestMeta) {
+    return this.attendance.noShow(u, id, meta);
+  }
+
+  @Roles(Role.EMPRESA)
+  @Post('shifts/:id/finish')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Finalizar el turno: cierra a quienes están en curso y marca inasistencia a quienes no llegaron' })
+  finish(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ReqMeta() meta: RequestMeta) {
+    return this.attendance.finishShift(u, id, meta);
+  }
 
   // ───── Persona ─────
   @Roles(Role.PERSONA)

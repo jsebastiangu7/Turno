@@ -1,4 +1,4 @@
-// Turno — modelo de datos (Fases 1 a 4 + base de reputación para moderación)
+// Turno — modelo de datos (Fases 1 a 4, inicio/fin de turno + base de reputación para moderación)
 // Las columnas geográficas usan PostGIS (geography(Point,4326)) con índices GIST
 // creados en las migraciones SQL. Prisma no las lee directamente: se consultan con SQL.
 
@@ -76,6 +76,16 @@ enum AssignmentStatus {
   EN_CURSO
   FINALIZADA
   CANCELADA
+  NO_ASISTIO
+}
+
+/// Prendas de dotación que la empresa entrega en un turno
+enum UniformItem {
+  CAMISA
+  PANTALON
+  GORRA
+  CALZADO
+  CHALECO
 }
 
 enum ApplicationType {
@@ -225,6 +235,10 @@ model PersonProfile {
   experience       String?
   skills           String[]         @default([])
   availability     Json             @default("{}")
+  /// Tallas y medidas para dotación: { camisa, pantalon, calzado, gorra, chaleco, estaturaCm }
+  sizes            Json             @default("{}")
+  /// Alergias o restricciones alimentarias (dato sensible: solo lo ven empresas con las que tiene turno o propuesta)
+  dietaryNotes     String?          @map("dietary_notes")
   validationStatus ValidationStatus @default(PENDIENTE_DOCUMENTACION) @map("validation_status")
   locationConsent  Boolean          @default(false) @map("location_consent")
   // location geography(Point,4326) — columna gestionada por SQL (PostGIS)
@@ -371,6 +385,10 @@ model Shift {
   requirements   String[]    @default([])
   requiredSkills String[]    @default([]) @map("required_skills")
   minAge         Int?        @map("min_age")
+  // Dotación y alimentación (detalle de los beneficios)
+  uniformItems      UniformItem[] @default([]) @map("uniform_items")
+  uniformReturnable Boolean       @default(false) @map("uniform_returnable")
+  foodDetails       String?       @map("food_details")
   requiredSlots  Int         @map("required_slots")
   filledSlots    Int         @default(0) @map("filled_slots")
   status         ShiftStatus @default(BORRADOR)
@@ -382,6 +400,10 @@ model Shift {
   publishedAt    DateTime?   @map("published_at")
   filledAt       DateTime?   @map("filled_at")
   cancelledAt    DateTime?   @map("cancelled_at")
+  startedAt      DateTime?   @map("started_at")
+  finishedAt     DateTime?   @map("finished_at")
+  /// Aviso de "turno próximo a iniciar" ya enviado a la empresa
+  reminderSentAt DateTime?   @map("reminder_sent_at")
   createdAt      DateTime    @default(now()) @map("created_at")
   updatedAt      DateTime    @updatedAt @map("updated_at")
 
@@ -441,6 +463,14 @@ model ShiftAssignment {
   startedAt      DateTime?        @map("started_at")
   finishedAt     DateTime?        @map("finished_at")
   cancelledAt    DateTime?        @map("cancelled_at")
+  /// Quién registró la llegada / salida (la persona o la empresa)
+  startedBy      Role?            @map("started_by")
+  finishedBy     Role?            @map("finished_by")
+  /// Distancia (m) al lugar del turno al marcar llegada / salida, si se compartió ubicación
+  checkInMeters  Int?             @map("check_in_meters")
+  checkOutMeters Int?             @map("check_out_meters")
+  /// Aviso de "turno próximo a iniciar" ya enviado a la persona
+  reminderSentAt DateTime?        @map("reminder_sent_at")
   createdAt      DateTime         @default(now()) @map("created_at")
 
   shift        Shift         @relation(fields: [shiftId], references: [id])
