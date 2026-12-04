@@ -1,0 +1,288 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Turno para empresas y personas</title>
+<meta name="description" content="Publica turnos por horas y encuentra personas verificadas cerca de tu evento. Gratis hasta 2 eventos al mes.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head><body>
+<style>
+/* VOICE occasion, sales page for Colombian SMBs and job seekers; confident, warm
+   IDEA a turno ticket: the numbered slip you take in line, now a shift you take nearby
+   PICTURE a live radar around an event pin: rings widen, orange people fill blue slots
+   COLOUR white ground, company navy #033F73 fields, person orange #F28907, action blue #076DF2
+   TYPE Archivo 800 display + Inter text
+   LAYOUT laptop: title left, radar right inside a navy band; phone: title, radar, CTAs */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07182b);--ink:light-dark(#0b1a2b,#e9eff6);--mute:light-dark(#4a5a6c,#a9b7c7);--navy:#033F73;--navy2:light-dark(#e8f0f8,#0c2a49);--org:#F28907;--org2:light-dark(#fff3e3,#2b1c08);--act:#076DF2;--act2:#0785F2;--line:light-dark(#d9e2ec,#1e3a5a);--card:light-dark(#ffffff,#0d2239)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0}
+h2{font-size:clamp(30px,4.4vw,46px);font-weight:800}
+h3{font-size:20px;font-weight:700}
+p{margin:0}
+a{color:inherit}
+.band{padding-block:clamp(44px,6vw,88px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;font-weight:600;text-decoration:none;white-space:nowrap;transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn:focus-visible{outline:3px solid var(--act2);outline-offset:2px}
+.b-act{background:var(--act);color:#fff}
+.b-act:hover{background:var(--act2)}
+.b-org{background:var(--org);color:#1d1100}
+.b-ghost{border:1.5px solid currentColor}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--navy);color:#fff;padding-block:10px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--navy);z-index:10}
+nav .wrap{display:flex;align-items:center;gap:20px}
+.logo{display:flex;align-items:center;gap:8px;font:800 22px Archivo,sans-serif;text-decoration:none;color:#fff}
+.logo i{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--org);color:#1d1100;font-style:normal;font-size:15px}
+nav ul{display:flex;gap:20px;list-style:none;margin:0 0 0 auto;padding:0;font-size:15px}
+nav ul a{text-decoration:none;opacity:.85}
+nav ul a:hover{opacity:1}
+nav .btn{min-height:40px;padding:0 16px;font-size:15px}
+.hero{background:var(--navy);color:#fff}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(40px,6vw,68px);font-weight:800}
+.hero .lead{font-size:clamp(17px,1.6vw,19px);margin:20px 0 28px;max-width:34em;color:#d5e3f1}
+.ctas{display:flex;flex-wrap:wrap;gap:12px}
+.hero .note{margin-top:18px;font-size:14px;color:#a9c3de}
+.fig{position:relative;min-height:440px;border-radius:24px;background:#04335d;overflow:hidden}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.slip{position:absolute;left:16px;bottom:16px;width:min(270px,calc(100% - 32px));background:#fff;color:#0b1a2b;border-radius:14px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.slip small{display:block;color:#4a5a6c;font-size:13px}
+.slip b{display:block;font:700 17px Archivo,sans-serif;margin:2px 0 10px}
+.meter{height:10px;border-radius:6px;background:#e3ebf3;overflow:hidden}
+.meter span{display:block;height:100%;width:0;background:var(--org);transition:width .6s}
+.slip .row{display:flex;justify-content:space-between;font-size:13px;margin-top:6px;color:#4a5a6c}
+.slip .row strong{color:#0b1a2b}
+.tag{position:absolute;right:14px;top:14px;font-size:13px;background:rgba(255,255,255,.12);color:#d5e3f1;padding:4px 10px;border-radius:20px}
+.people{background:var(--org);color:#1d1100}
+.people .wrap{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,64px);align-items:start}
+.people h2{font-size:clamp(34px,5vw,58px)}
+.people .lead{font-size:18px;margin-top:18px;max-width:32em}
+.phr{display:grid;gap:12px}
+.phr div{background:#fff;border-radius:14px;padding:16px 18px;color:#0b1a2b}
+.phr b{display:block;font:700 18px/1.2 Archivo,sans-serif;margin-bottom:4px}
+.phr span{font-size:15px;color:#4a5a6c}
+.sec-h{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:end;margin-bottom:36px}
+.sec-h p{color:var(--mute);font-size:17px}
+.how{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.lane{border-radius:20px;padding:24px;border:1px solid var(--line)}
+.lane.co{background:var(--navy2)}
+.lane.pe{background:var(--org2)}
+.lane h3{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.dot{width:14px;height:14px;border-radius:50%}
+.lane ol{list-style:none;margin:0;padding:0;display:grid;gap:14px;counter-reset:s}
+.lane li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;counter-increment:s}
+.lane li::before{content:counter(s);display:grid;place-items:center;width:36px;height:36px;border-radius:10px;font:800 17px Archivo,sans-serif;color:#fff}
+.co li::before{background:var(--navy)}
+.pe li::before{background:var(--org);color:#1d1100}
+.lane li b{display:block}
+.lane li span{color:var(--mute);font-size:15px}
+.feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.feat div{background:var(--card);padding:22px}
+.feat h3{font-size:18px;margin-bottom:6px}
+.feat p{color:var(--mute);font-size:15px}
+.feat svg{width:28px;height:28px;margin-bottom:12px;color:var(--act)}
+.obj{background:var(--navy2)}
+.objs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.ob{background:var(--card);border-radius:16px;padding:22px;border:1px solid var(--line)}
+.ob q{display:block;font:700 19px/1.25 Archivo,sans-serif;color:var(--navy);margin-bottom:10px;quotes:"“" "”"}
+:root[data-theme=dark] .ob q{color:#8fc0f5}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .ob q{color:#8fc0f5}}
+.ob p{color:var(--mute);font-size:15px}
+.ob p+p{margin-top:8px}
+.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}
+.plan{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:20px;padding:24px;background:var(--card)}
+.plan.hot{border:2px solid var(--act);position:relative}
+.plan.hot::after{content:"Más elegido para agencias";position:absolute;top:-13px;left:20px;background:var(--act);color:#fff;font-size:13px;padding:3px 10px;border-radius:20px}
+.plan h3{font-size:19px}
+.price{font:800 clamp(30px,3vw,38px)/1 Archivo,sans-serif;margin:14px 0 4px;white-space:nowrap}
+.price small{font:500 14px Inter,sans-serif;color:var(--mute)}
+.per{font-size:14px;color:var(--mute);min-height:21px}
+.ev{margin:16px 0;padding:10px 12px;border-radius:10px;background:var(--navy2);font-weight:600}
+.plan ul{margin:0 0 20px;padding:0 0 0 18px;font-size:15px;color:var(--mute);flex:1}
+.plan li+li{margin-top:6px}
+.plan .btn{width:100%}
+.fine{margin-top:20px;color:var(--mute);font-size:14px}
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";font:700 22px/1 Archivo,sans-serif;color:var(--act)}
+details[open] summary::after{content:"–"}
+details p{margin-top:10px;color:var(--mute);font-size:15px}
+.final{background:var(--navy);color:#fff}
+.final .wrap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.final .box{border-radius:20px;padding:28px;background:#04335d}
+.final .box.p{background:var(--org);color:#1d1100}
+.final h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:12px}
+.final p{margin-bottom:22px;font-size:17px}
+footer{background:#021f3a;color:#a9c3de;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+footer a{color:#fff}
+@media(max-width:900px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}.feat{grid-template-columns:repeat(2,minmax(0,1fr))}nav ul{display:none}}
+@media(max-width:760px){.hero .wrap,.people .wrap,.how,.objs,.faq,.final .wrap,.sec-h{grid-template-columns:minmax(0,1fr)}.fig{min-height:360px}.plans,.feat{grid-template-columns:minmax(0,1fr)}.plan.hot{margin-top:8px}nav .btn{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}html{scroll-behavior:auto}}
+</style>
+
+<nav><div class="wrap">
+  <a class="logo" href="#inicio"><i>T</i>Turno</a>
+  <ul><li><a href="#personas">Personas</a></li><li><a href="#como">Cómo funciona</a></li><li><a href="#dudas">Dudas de empresas</a></li><li><a href="#precios">Precios</a></li></ul>
+  <a class="btn b-act" href="https://turnosite.onrender.com/registro/empresa">Publicar gratis</a>
+</div></nav>
+
+<header class="band hero" id="inicio"><div class="wrap">
+  <div>
+    <h1>Personal por horas, cerca de donde lo necesitas.</h1>
+    <p class="lead">Publica el turno de tu evento, define los cupos y Turno se lo muestra primero a las personas verificadas que viven más cerca. Tú eliges, ellas llegan.</p>
+    <div class="ctas">
+      <a class="btn b-act" href="https://turnosite.onrender.com/registro/empresa">Publica tu primer evento gratis</a>
+      <a class="btn b-org" href="https://turnosite.onrender.com/registro/persona">Busco turnos</a>
+    </div>
+    <p class="note">Gratis hasta 2 eventos al mes. Sin tarjeta. Gratis para personas.</p>
+  </div>
+  <div class="fig" id="radar" role="img" aria-label="Ejemplo: un evento en el centro y personas cercanas ocupando sus cupos">
+    <svg id="rs"></svg>
+    <span class="tag">Ejemplo</span>
+    <div class="slip">
+      <small>Sáb · 2:00 p. m. a 8:00 p. m.</small>
+      <b>Activación de marca en centro comercial</b>
+      <div class="meter"><span id="mfill"></span></div>
+      <div class="row"><span>Cupos ocupados</span><strong id="mtxt">0 de 8</strong></div>
+      <div class="row"><span>Radio de búsqueda</span><strong id="mrad">2 km</strong></div>
+    </div>
+  </div>
+</div></header>
+
+<section class="band people" id="personas"><div class="wrap">
+  <div>
+    <h2>Con Turno, quedarte sin empleo no te deja sin trabajo.</h2>
+    <p class="lead">Turnos por horas cerca de tu casa, publicados por empresas reales. Postúlate desde el celular, llega a tiempo y cobra directamente a la empresa. Cada turno que terminas suma calificaciones que las próximas empresas pueden ver.</p>
+  </div>
+  <div class="phr">
+    <div><b>Tu primer empleo empieza con tu primer turno.</b><span>¿Te piden experiencia para darte experiencia? Aquí la ganas por horas y queda registrada en tu perfil.</span></div>
+    <div><b>Entre un empleo y otro, sigue generando ingresos.</b><span>Mientras consigues un trabajo fijo, toma turnos en los días y horarios que tú eliges.</span></div>
+    <div><b>Trabaja cerca, gasta menos en transporte.</b><span>Ves primero los turnos más cercanos a ti, con su pago, horario y lo que necesitas llevar.</span></div>
+    <div><b>Tu reputación es tuya.</b><span>Tus calificaciones y documentos verificados viajan contigo a cada empresa nueva.</span></div>
+  </div>
+</div></section>
+
+<section class="band" id="como"><div class="wrap">
+  <div class="sec-h"><h2>Cómo funciona</h2><p>Turno conecta a las dos partes. La relación de trabajo y el pago son directos entre la empresa y la persona.</p></div>
+  <div class="how">
+    <div class="lane co"><h3><span class="dot" style="background:var(--navy)"></span>Para empresas</h3><ol>
+      <li><div><b>Publica el turno</b><span>Lugar, fecha, horario, pago, cupos, aptitudes, dotación y alimentación.</span></div></li>
+      <li><div><b>Recibe postulaciones cercanas</b><span>Turno busca primero en un radio corto y lo amplía hasta cubrir tus cupos.</span></div></li>
+      <li><div><b>Elige con información</b><span>Documentos verificados, calificaciones y porcentaje de coincidencia con las aptitudes que pediste.</span></div></li>
+      <li><div><b>Controla el día</b><span>Aviso 60 minutos antes, registro de llegada y salida, extensión del turno si hace falta y calificación al final.</span></div></li>
+    </ol></div>
+    <div class="lane pe"><h3><span class="dot" style="background:var(--org)"></span>Para personas</h3><ol>
+      <li><div><b>Crea tu perfil gratis</b><span>Sube tus documentos, aptitudes, tallas y alergias una sola vez.</span></div></li>
+      <li><div><b>Mira turnos cerca de ti</b><span>Con pago, horario, ubicación y lo que la empresa entrega.</span></div></li>
+      <li><div><b>Postúlate o contraoferta</b><span>Si el pago no te cuadra, propón otro valor. La empresa decide.</span></div></li>
+      <li><div><b>Trabaja y cobra</b><span>Marca tu llegada y salida, termina el turno y emite tu cuenta de cobro a la empresa.</span></div></li>
+    </ol></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><h2>Lo que gana tu empresa</h2><p>Hecho para agencias de eventos, activaciones, logística, restaurantes y cualquier negocio con picos de demanda.</p></div>
+  <div class="feat" id="feat"></div>
+</div></section>
+
+<section class="band obj" id="dudas"><div class="wrap">
+  <div class="sec-h"><h2>Lo que nos preguntan las empresas antes de empezar</h2><p>Respuestas directas. Si alguna duda no está aquí, escríbenos.</p></div>
+  <div class="objs" id="objs"></div>
+</div></section>
+
+<section class="band" id="precios"><div class="wrap">
+  <div class="sec-h"><h2>Paga por eventos, no por persona</h2><p>Un evento es una publicación con todos sus cupos y turnos de esa jornada. Las personas nunca pagan por usar Turno.</p></div>
+  <div class="plans" id="plans"></div>
+  <p class="fine">Precios en pesos colombianos por mes. Los eventos no usados no se acumulan. Puedes cambiar de plan cuando quieras.</p>
+</div></section>
+
+<section class="band" style="padding-top:0" id="faq"><div class="wrap">
+  <div class="sec-h"><h2>Preguntas frecuentes</h2><p>Para empresas y para personas.</p></div>
+  <div class="faq" id="faqs"></div>
+</div></section>
+
+<section class="band final"><div class="wrap">
+  <div class="box"><h2>¿Tienes un evento este mes?</h2><p>Publícalo gratis y mira quién está cerca antes de pagar nada.</p><a class="btn b-act" href="https://turnosite.onrender.com/registro/empresa">Registrar mi empresa</a></div>
+  <div class="box p"><h2>¿Buscas trabajo hoy?</h2><p>Crea tu perfil y recibe turnos cerca de ti. Sin costo.</p><a class="btn" style="background:#033F73;color:#fff" href="https://turnosite.onrender.com/registro/persona">Crear mi perfil</a></div>
+</div></section>
+
+<footer class="band" style="padding-block:28px"><div class="wrap">
+  <span>Turno conecta empresas y personas para turnos por horas. Turno no es empleador ni Empresa de Servicios Temporales.</span>
+  <span><a href="https://turnosite.onrender.com/login">Ingresar</a></span>
+</div></footer>
+
+<script>
+{
+const feats=[
+ ['M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5','Cercanía primero','Menos inasistencias por transporte: se postula primero quien vive cerca del evento.'],
+ ['M4 12l5 5L20 6','Personas verificadas','Revisamos documentos antes de que la persona pueda aceptar tus turnos.'],
+ ['M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z','Calificaciones reales','Cada turno terminado deja una calificación. Eliges con historial, no a ciegas.'],
+ ['M4 6h16M4 12h10M4 18h6','Coincidencia por aptitudes','Ves el porcentaje de coincidencia de cada persona con lo que pediste.'],
+ ['M12 7v5l3 2 M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18','Control de asistencia','Aviso 60 minutos antes, llegada y salida registradas e inasistencias marcadas.'],
+ ['M6 3h12l-2 5H8z M8 8v13h8V8','Dotación y alimentación','Tallas para la dotación y alertas de alergias para la alimentación, sin hojas de cálculo.']
+];
+document.getElementById('feat').innerHTML=feats.map(f=>`<div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${f[0]}"/></svg><h3>${f[1]}</h3><p>${f[2]}</p></div>`).join('');
+
+const objs=[
+ ['¿Y si después me reclaman como empleador?','Turno no contrata ni emplea a nadie: no es una Empresa de Servicios Temporales ni una agencia de empleo. La relación y el pago son directos entre tu empresa y la persona.','Tú defines la modalidad de vinculación de cada turno. Te recomendamos validarla con tu contador o abogado, como harías con cualquier contratación directa.'],
+ ['No sé quién va a llegar a mi evento.','Cada persona sube sus documentos y el equipo de Turno los verifica. Antes de aceptar ves sus calificaciones de turnos anteriores y su coincidencia con las aptitudes que pediste.'],
+ ['La gente no llega.','Turno prioriza a quien vive cerca, envía un aviso 60 minutos antes del turno y registra llegada y salida. Las inasistencias quedan marcadas en el historial de la persona, a la vista de las próximas empresas.'],
+ ['Necesito gente para mañana.','Publicas en minutos y el turno se muestra de inmediato a las personas cercanas. Si no hay suficientes, el radio de búsqueda se amplía solo hasta cubrir tus cupos.'],
+ ['¿Cómo pago? No quiero líos de facturación.','Pagas directamente a cada persona, con su cuenta de cobro. Turno no retiene ni cobra comisión sobre ese pago: solo pagas tu plan mensual por eventos publicados.'],
+ ['¿Y la calidad del trabajo?','Tú eliges a quién aceptar. Puedes exigir aptitudes, ver calificaciones y, al terminar, calificar. Esas calificaciones quedan a la vista de las próximas empresas.'],
+ ['¿Qué pasa con los datos personales?','Tratamos los datos según la Ley 1581 de 2012 de protección de datos. Solo ves la información que necesitas para decidir y coordinar el turno, y los documentos se guardan en almacenamiento privado, no públicos.'],
+ ['¿Por qué no contrato una temporal?','Una temporal emplea a la persona por ti y lo cobra. Turno es otra cosa: una herramienta para encontrar y coordinar tú mismo, con tarifa fija por eventos. Si necesitas que alguien sea el empleador, una temporal sigue siendo la opción.']
+];
+document.getElementById('objs').innerHTML=objs.map(o=>`<div class="ob"><q>${o[0]}</q>${o.slice(1).map(p=>`<p>${p}</p>`).join('')}</div>`).join('');
+
+const fmt=n=>'$'+n.toLocaleString('es-CO');
+const plans=[
+ {n:'Gratis',p:0,e:2,f:['Todas las funciones de Turno','Cupos ilimitados por evento','Soporte por correo'],c:'Empezar gratis'},
+ {n:'Básico',p:60000,e:5,f:['Todas las funciones de Turno','Cupos ilimitados por evento','Soporte por correo'],c:'Elegir Básico'},
+ {n:'Profesional',p:150000,e:15,hot:1,f:['Todas las funciones de Turno','Cupos ilimitados por evento','Soporte por WhatsApp en horario hábil'],c:'Elegir Profesional'},
+ {n:'Agencia',p:350000,e:40,f:['Todas las funciones de Turno','Cupos ilimitados por evento','Soporte por WhatsApp prioritario','Acompañamiento en tu primer evento','Más de 40 eventos: precio a convenir'],c:'Hablar con ventas'}
+];
+document.getElementById('plans').innerHTML=plans.map(p=>`<div class="plan${p.hot?' hot':''}"><h3>${p.n}</h3><div class="price">${p.p?fmt(p.p):'$0'} <small>/ mes</small></div><div class="per">${p.p?fmt(Math.round(p.p/p.e))+' por evento':'Para probar con tu próximo evento'}</div><div class="ev">Hasta ${p.e} eventos al mes</div><ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul><a class="btn ${p.hot?'b-act':'b-ghost'}" href="https://turnosite.onrender.com/registro/empresa">${p.c}</a></div>`).join('');
+
+const faqs=[
+ ['¿Qué cuenta como un evento?','Una publicación con su fecha, lugar y todos los cupos que necesites. Si el mismo evento dura varios días, cada jornada cuenta como un evento.'],
+ ['¿Hay límite de cupos por evento?','No, en ningún plan. Publica los cupos que tu evento necesite. Todos los planes tienen las mismas funciones; cambian los eventos al mes y el soporte.'],
+ ['¿Cuánto le cuesta a una persona usar Turno?','Nada. Registrarse, postularse y trabajar es gratis. Turno nunca descuenta del pago de la persona.'],
+ ['¿Quién le paga a la persona?','La empresa, directamente. La persona emite su cuenta de cobro; por eso pedimos el RUT vigente en el perfil.'],
+ ['¿Puedo cancelar el plan cuando quiera?','Sí. Sigues con tu plan hasta el final del mes pagado y luego pasas a Gratis.'],
+ ['Si cancelo un turno al que me postulé, ¿lo pierdo?','Puedes volver a tomarlo después de unos segundos si aún hay cupo. Las cancelaciones quedan en tu historial, así que cancela solo si es necesario.'],
+ ['¿En qué ciudades funciona?','En cualquier lugar de Colombia donde haya empresas publicando y personas registradas. Mientras más personas se registran en tu zona, más rápido se llenan los cupos.'],
+ ['¿Necesito instalar algo?','No. Turno funciona desde el navegador del celular o del computador.']
+];
+document.getElementById('faqs').innerHTML=faqs.map(f=>`<details><summary>${f[0]}</summary><p>${f[1]}</p></details>`).join('');
+
+const s=document.getElementById('rs'),fig=document.getElementById('radar'),mf=document.getElementById('mfill'),mt=document.getElementById('mtxt'),mr=document.getElementById('mrad');
+let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const pts=Array.from({length:22},()=>({a:rnd()*Math.PI*2,r:.12+rnd()*.86}));
+const radii=[2,5,10];const slots=8;
+let step=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const draw=()=>{
+ const W=fig.clientWidth,H=fig.clientHeight;if(!W)return;
+ const cx=W*0.62,cy=H*0.42,R=Math.min(W*0.55,H*0.62);
+ const lvl=Math.min(2,Math.floor(step/3));const reach=[.34,.64,1][lvl];
+ const near=pts.map((p,i)=>({...p,i})).sort((a,b)=>a.r-b.r);
+ const filled=Math.min(slots,step<1?0:Math.round(slots*Math.min(1,step/7)));
+ const taken=new Set(near.filter(p=>p.r<=reach).slice(0,filled).map(p=>p.i));
+ let g='';
+ [.34,.64,1].forEach((k,j)=>{g+=`<circle cx="${cx}" cy="${cy}" r="${R*k}" fill="${j<=lvl?'rgba(7,109,242,'+(0.16-j*0.04)+')':'none'}" stroke="${j<=lvl?'#0785F2':'rgba(255,255,255,.18)'}" stroke-width="${j===lvl?2:1}" stroke-dasharray="${j<=lvl?'':'4 6'}"/>`;g+=`<text x="${cx+R*k*0.71+6}" y="${cy-R*k*0.71}" fill="#a9c3de" font-size="13" font-family="Inter">${radii[j]} km</text>`});
+ pts.forEach((p,i)=>{const x=cx+Math.cos(p.a)*p.r*R,y=cy+Math.sin(p.a)*p.r*R;if(x<6||x>W-6||y<6||y>H-6)return;const t=taken.has(i);g+=`<g transform="translate(${x},${y})"><circle r="${t?9:6}" fill="${t?'#F28907':'rgba(255,255,255,.35)'}"/>${t?'<circle r="3.2" fill="#fff"/>':''}</g>`});
+ g+=`<g transform="translate(${cx},${cy})"><circle r="22" fill="#fff"/><path d="M0 -10a7 7 0 0 1 7 7c0 5-7 12-7 12s-7-7-7-12a7 7 0 0 1 7-7z" fill="#033F73"/><circle cy="-3" r="2.6" fill="#fff"/></g>`;
+ s.innerHTML=g;mf.style.width=(filled/slots*100)+'%';mt.textContent=filled+' de '+slots;mr.textContent=radii[lvl]+' km';
+};
+const ro=new ResizeObserver(draw);ro.observe(fig);
+if(reduce){step=8;draw()}else{const tick=()=>{step=(step+1)%11;draw()};setInterval(tick,900)}
+}
+</script>
+</body></html>
