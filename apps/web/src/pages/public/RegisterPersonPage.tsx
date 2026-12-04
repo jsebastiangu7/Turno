@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, type FieldErrors } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link } from 'react-router';
@@ -66,6 +66,13 @@ export function RegisterPersonPage() {
     if (await trigger(STEPS[step].fields)) setStep((s) => s + 1);
   };
 
+  // Si al enviar hay errores en un paso anterior, se lleva al usuario a ese paso y se le avisa.
+  const onInvalid = (errs: FieldErrors<FormIn>) => {
+    const target = STEPS.findIndex((s) => s.fields.some((f) => errs[f]));
+    if (target >= 0 && target !== step) setStep(target);
+    setError(`Revisa los campos marcados en el paso "${STEPS[target >= 0 ? target : step].title}".`);
+  };
+
   const onSubmit = async (d: Form) => {
     setError(null);
     try {
@@ -117,7 +124,7 @@ export function RegisterPersonPage() {
             {error}
           </div>
         )}
-        <form className="stack" onSubmit={handleSubmit(onSubmit)} noValidate>
+        <form className="stack" onSubmit={handleSubmit(onSubmit, onInvalid)} noValidate>
           {step === 0 && (
             <>
               <div className="grid-2">
