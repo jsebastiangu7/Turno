@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { notificationsService } from '../services/notifications.service';
@@ -17,9 +18,18 @@ export interface NavItem {
  * cambia según el perfil (data-theme): Empresa #033F73, Persona #F28907, Admin neutro.
  */
 export function AppLayout({ nav }: { nav: NavItem[] }) {
-  const { user, logout } = useAuth();
+  const { user, logout, reload } = useAuth();
   const navigate = useNavigate();
   const notif = useQuery({ queryKey: ['notifications-count'], queryFn: notificationsService.list, refetchInterval: 60_000, enabled: !!user });
+  // Una notificación nueva suele ser un cambio de estado (cuenta activada, documento aprobado):
+  // se relee el usuario para que banners y permisos se actualicen sin volver a iniciar sesión.
+  const unread = notif.data?.unreadCount;
+  const prevUnread = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (unread === undefined) return;
+    if (prevUnread.current !== undefined && unread > prevUnread.current) void reload().catch(() => undefined);
+    prevUnread.current = unread;
+  }, [unread, reload]);
   if (!user) return null;
   const theme = ROLE_THEME[user.role];
   const name = user.person ? user.person.firstName : user.company ? user.company.tradeName : user.email;
