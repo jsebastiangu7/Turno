@@ -65,6 +65,21 @@ export class AvailabilityDto {
   slots: (typeof SLOTS)[number][];
 }
 
+const trimOrUndef = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() || undefined : value;
+const SIZE = /^[A-Za-z0-9 ./-]{1,10}$/;
+const SIZE_MSG = 'Talla inválida (máx. 10 caracteres)';
+
+/** Tallas y medidas para la dotación. Todas opcionales. */
+export class SizesDto {
+  @ApiPropertyOptional({ example: 'M' }) @IsOptional() @Transform(trimOrUndef) @Matches(SIZE, { message: SIZE_MSG }) camisa?: string;
+  @ApiPropertyOptional({ example: '32' }) @IsOptional() @Transform(trimOrUndef) @Matches(SIZE, { message: SIZE_MSG }) pantalon?: string;
+  @ApiPropertyOptional({ example: '40' }) @IsOptional() @Transform(trimOrUndef) @Matches(SIZE, { message: SIZE_MSG }) calzado?: string;
+  @ApiPropertyOptional({ example: 'Única' }) @IsOptional() @Transform(trimOrUndef) @Matches(SIZE, { message: SIZE_MSG }) gorra?: string;
+  @ApiPropertyOptional({ example: 'L' }) @IsOptional() @Transform(trimOrUndef) @Matches(SIZE, { message: SIZE_MSG }) chaleco?: string;
+  @ApiPropertyOptional({ example: 172, description: 'Estatura en cm' }) @IsOptional() @IsInt() @Min(100) @Max(230) estaturaCm?: number;
+}
+
 export class RegisterPersonDto {
   @ApiProperty()
   @Transform(lower)
@@ -181,4 +196,20 @@ export class UpdatePersonDto extends PartialType(
     'sectorIds',
     'availability',
   ] as const),
-) {}
+) {
+  @ApiPropertyOptional({ type: SizesDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => SizesDto)
+  sizes?: SizesDto;
+
+  @ApiPropertyOptional({
+    description:
+      'Alergias o restricciones alimentarias. Solo la ven las empresas de turnos con alimentación en los que participes.',
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(300)
+  dietaryNotes?: string;
+}

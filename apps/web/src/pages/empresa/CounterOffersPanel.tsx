@@ -4,6 +4,7 @@ import { shiftsService } from '../../services/shifts.service';
 import { useToast } from '../../contexts/ToastContext';
 import { Button, Modal, Textarea } from '../../components/ui';
 import type { CompanyShiftDetail, PendingCounterOffer } from '../../types/shift';
+import { SkillMatchLabel } from '../../components/ShiftBits';
 import { formatDateTime, formatMoney } from '../../utils/format';
 
 /** Contraofertas pendientes de un turno negociable: aceptar (ocupa un cupo) o rechazar. */
@@ -56,6 +57,12 @@ export function CounterOffersPanel({ shift, onChange }: { shift: CompanyShiftDet
                     {formatMoney(diff)} vs. publicado)
                   </span>
                 </span>
+                {c.person.skillMatch.matched.length + c.person.skillMatch.missing.length > 0 && (
+                  <span>
+                    Habilidades: <SkillMatchLabel m={c.person.skillMatch} />
+                  </span>
+                )}
+                {c.person.dietaryNotes && <span className="small">⚠ Alimentación: {c.person.dietaryNotes}</span>}
                 {c.message && <span className="small">“{c.message}”</span>}
                 <span className="small muted">{formatDateTime(c.createdAt)}</span>
               </div>

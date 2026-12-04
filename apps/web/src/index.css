@@ -465,6 +465,10 @@ a:hover {
   background: var(--warning-bg);
   border-color: #d58a00;
 }
+.alert-info {
+  background: var(--info-bg);
+  border-color: var(--action);
+}
 
 /* Formularios */
 .field {

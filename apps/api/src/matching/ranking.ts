@@ -61,7 +61,19 @@ export function normalizeSkill(s: string) {
     .replace(/[̀-ͯ]/g, '');
 }
 
-/** ¿La persona tiene todas las habilidades exigidas? (requisito duro para aceptar) */
+/**
+ * Coincidencia entre las habilidades de la persona y las solicitadas por el turno.
+ * No bloquea la postulación: la empresa ve el porcentaje y las que faltan.
+ */
+export function skillMatch(personSkills: string[], required: string[]): { pct: number; matched: string[]; missing: string[] } {
+  if (!required.length) return { pct: 100, matched: [], missing: [] };
+  const have = new Set(personSkills.map(normalizeSkill));
+  const matched = required.filter((r) => have.has(normalizeSkill(r)));
+  const missing = required.filter((r) => !have.has(normalizeSkill(r)));
+  return { pct: Math.round((matched.length / required.length) * 100), matched, missing };
+}
+
+/** ¿La persona tiene todas las habilidades solicitadas? (informativo; ya no es requisito para aceptar) */
 export function meetsSkills(personSkills: string[], required: string[]): boolean {
   if (!required.length) return true;
   const have = new Set(personSkills.map(normalizeSkill));

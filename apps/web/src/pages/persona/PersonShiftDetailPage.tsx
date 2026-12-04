@@ -5,6 +5,7 @@ import { ErrorState, Loading, PageHead, StatusBadge } from '../../components/ui'
 import { SlotsBar, payLabel, whenLabel } from '../../components/ShiftBits';
 import { ShiftActions } from './ShiftActions';
 import { formatDistance } from '../../utils/format';
+import { uniformLabel } from '../../utils/shiftExtras';
 
 export function PersonShiftDetailPage() {
   const { id = '' } = useParams();
@@ -38,12 +39,27 @@ export function PersonShiftDetailPage() {
           {s.requirements.length > 0 && <div className="small">Requisitos: {s.requirements.join(' · ')}</div>}
           {s.requiredSkills.length > 0 && (
             <div className="small">
-              Habilidades obligatorias: {s.requiredSkills.join(', ')}
-              {!s.meetsRequirements && <span className="badge badge-danger" style={{ marginLeft: 6 }}>No están en tu perfil</span>}
+              Habilidades deseadas: {s.requiredSkills.join(', ')}
+              {s.missingSkills.length > 0 && (
+                <span className="badge badge-warning" style={{ marginLeft: 6 }}>
+                  Tienes {s.requiredSkills.length - s.missingSkills.length} de {s.requiredSkills.length}
+                </span>
+              )}
             </div>
           )}
           {s.minAge && <div className="small">Edad mínima: {s.minAge} años</div>}
           {s.benefits.length > 0 && <div className="small">Beneficios: {s.benefits.map((b) => b.name).join(', ')}</div>}
+          {s.uniformItems.length > 0 && (
+            <div className="small">
+              👕 Dotación: {uniformLabel(s.uniformItems)} {s.uniformReturnable ? '(se devuelve al terminar)' : '(es tuya)'}.{' '}
+              <Link to="/persona/perfil">Revisa tus tallas</Link>
+            </div>
+          )}
+          {s.foodDetails && (
+            <div className="small">
+              🍽 Alimentación: {s.foodDetails}. <Link to="/persona/perfil">¿Alergias? Indícalas en tu perfil</Link>
+            </div>
+          )}
         </section>
       </div>
       <ShiftActions shift={s} onChange={() => q.refetch()} />

@@ -51,6 +51,13 @@ export const shiftsService = {
   myOffers: () => api<MyCounterOffer[]>('/counter-offers/me'),
   myAssignments: (view: 'proximos' | 'historial') => api<MyAssignment[]>('/assignments/me', { query: { view } }),
   cancelAssignment: (id: string, reason?: string) => api(`/assignments/${id}/cancel`, { method: 'POST', body: { reason } }),
+  // Asistencia (persona o empresa)
+  checkIn: (id: string, point?: { lat: number; lng: number } | null) =>
+    api<{ id: string; status: string; checkInMeters: number | null }>(`/assignments/${id}/check-in`, { method: 'POST', body: point ?? {} }),
+  checkOut: (id: string, point?: { lat: number; lng: number } | null) =>
+    api<{ id: string; status: string }>(`/assignments/${id}/check-out`, { method: 'POST', body: point ?? {} }),
+  noShow: (id: string) => api(`/assignments/${id}/no-show`, { method: 'POST' }),
+  finish: (id: string) => api<{ finished: number; noShows: number }>(`/shifts/${id}/finish`, { method: 'POST' }),
   // Administración
   adminList: (p: { status?: string; q?: string; page?: number }) =>
     api<{ items: Shift[]; total: number; page: number; pageSize: number }>('/shifts/admin/all', { query: { ...p, pageSize: 20 } }),

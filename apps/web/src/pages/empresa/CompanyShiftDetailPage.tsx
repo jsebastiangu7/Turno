@@ -4,9 +4,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { shiftsService } from '../../services/shifts.service';
 import { useToast } from '../../contexts/ToastContext';
 import { Button, EmptyState, ErrorState, Input, Loading, Modal, PageHead, StatusBadge, Textarea } from '../../components/ui';
-import { SlotsBar, payLabel, whenLabel } from '../../components/ShiftBits';
+import { SkillMatchLabel, SlotsBar, payLabel, whenLabel } from '../../components/ShiftBits';
 import { CounterOffersPanel } from './CounterOffersPanel';
-import { formatDistance, formatMoney } from '../../utils/format';
+import { formatDistance, formatMoney, formatTime } from '../../utils/format';
+import { useNow } from '../../hooks/useNow';
+import { sizesFor, startsIn, uniformLabel } from '../../utils/shiftExtras';
+import type { ShiftAssignmentRow } from '../../types/shift';
 
 const EDITABLE = ['BORRADOR', 'PUBLICADO', 'ABIERTO', 'CUPO_COMPLETO'];
 
@@ -14,7 +17,10 @@ export function CompanyShiftDetailPage() {
   const { id = '' } = useParams();
   const qc = useQueryClient();
   const toast = useToast();
-  const q = useQuery({ queryKey: ['company-shift', id], queryFn: () => shiftsService.companyDetail(id) });
+  // Se refresca cada minuto para ver llegadas y habilitar acciones a tiempo
+  const q = useQuery({ queryKey: ['company-shift', id], queryFn: () => shiftsService.companyDetail(id), refetchInterval: 60_000 });
+  const [finishOpen, setFinishOpen] = useState(false);
+  const now = useNow();
   const [slotsOpen, setSlotsOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [slots, setSlots] = useState(1);
@@ -48,11 +54,33 @@ export function CompanyShiftDetailPage() {
     onError,
   });
 
+  const attendance = useMutation({
+    mutationFn: ({ a, action }: { a: ShiftAssignmentRow; action: 'in' | 'out' | 'noshow' }) =>
+      action === 'in' ? shiftsService.checkIn(a.id) : action === 'out' ? shiftsService.checkOut(a.id) : shiftsService.noShow(a.id),
+    onSuccess: (_r, v) => (toast(v.action === 'in' ? 'Llegada registrada' : v.action === 'out' ? 'Salida registrada' : 'Inasistencia registrada', 'success'), refresh()),
+    onError,
+  });
+  const finish = useMutation({
+    mutationFn: () => shiftsService.finish(id),
+    onSuccess: (r) => {
+      toast(`Turno finalizado: ${r.finished} con salida registrada${r.noShows ? `, ${r.noShows} sin asistencia` : ''}.`, 'success');
+      setFinishOpen(false);
+      refresh();
+    },
+    onError,
+  });
+
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   const s = q.data;
-  const confirmed = s.assignments.filter((a) => a.status === 'CONFIRMADA' || a.status === 'EN_CURSO' || a.status === 'FINALIZADA');
+  const confirmed = s.assignments.filter((a) => a.status !== 'CANCELADA');
   const open = s.status === 'PUBLICADO' || s.status === 'ABIERTO';
+  const active = !['BORRADOR', 'CANCELADO', 'FINALIZADO'].includes(s.status);
+  const started = now >= new Date(s.startsAt).getTime();
+  const checkInOpen = active && now >= new Date(s.checkInOpensAt).getTime();
+  const pendingArrivals = confirmed.filter((a) => a.status === 'CONFIRMADA').length;
+  const allergies = confirmed.filter((a) => a.person.dietaryNotes);
+  const showSizes = s.uniformItems.length > 0;
 
   return (
     <div className="stack">
@@ -75,7 +103,12 @@ export function CompanyShiftDetailPage() {
                 Cambiar cupos
               </Button>
             )}
-            {EDITABLE.includes(s.status) && (
+            {active && started && confirmed.length > 0 && (
+              <Button size="sm" onClick={() => setFinishOpen(true)}>
+                Finalizar turno
+              </Button>
+            )}
+            {EDITABLE.includes(s.status) && !started && (
               <Button size="sm" variant="danger" onClick={() => setCancelOpen(true)}>
                 Cancelar turno
               </Button>
@@ -83,6 +116,22 @@ export function CompanyShiftDetailPage() {
           </>
         }
       />
+
+      {active && !started && confirmed.length > 0 && new Date(s.startsAt).getTime() - now < 12 * 3_600_000 && (
+        <div className="alert alert-warning">
+          El turno empieza {startsIn(s.startsAt, now)}. {checkInOpen ? 'Ya puedes registrar llegadas abajo.' : `Desde las ${formatTime(s.checkInOpensAt)} podrás registrar llegadas.`} Las personas también pueden marcar su llegada desde su celular.
+        </div>
+      )}
+      {allergies.length > 0 && (
+        <div className="alert alert-danger stack" style={{ gap: 4 }}>
+          <strong>⚠ Alergias o restricciones alimentarias ({allergies.length})</strong>
+          {allergies.map((a) => (
+            <span key={a.id} className="small">
+              {a.person.firstName} {a.person.lastName.charAt(0)}.: {a.person.dietaryNotes}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="grid-2">
         <section className="card stack">
@@ -94,8 +143,14 @@ export function CompanyShiftDetailPage() {
             {s.address}, {s.city}
           </div>
           {s.requirements.length > 0 && <div className="small">Requisitos: {s.requirements.join(' · ')}</div>}
-          {s.requiredSkills.length > 0 && <div className="small">Habilidades obligatorias: {s.requiredSkills.join(', ')}</div>}
+          {s.requiredSkills.length > 0 && <div className="small">Habilidades deseadas: {s.requiredSkills.join(', ')}</div>}
           {s.benefits.length > 0 && <div className="small">Beneficios: {s.benefits.map((b) => b.name).join(', ')}</div>}
+          {showSizes && (
+            <div className="small">
+              👕 Dotación: {uniformLabel(s.uniformItems)} · {s.uniformReturnable ? 'devolutiva' : 'no devolutiva'}
+            </div>
+          )}
+          {s.foodDetails && <div className="small">🍽 Alimentación: {s.foodDetails}</div>}
           {s.minAge && <div className="small">Edad mínima: {s.minAge} años</div>}
         </section>
         <section className="card stack">
@@ -106,6 +161,7 @@ export function CompanyShiftDetailPage() {
 
       <section className="card stack">
         <h2>Personas confirmadas ({confirmed.length})</h2>
+        {checkInOpen && pendingArrivals > 0 && <p className="small muted">Registra la llegada de cada persona cuando se presente. {started ? 'Si alguien no llegó, márcalo como "No asistió".' : ''}</p>}
         {confirmed.length === 0 ? (
           <p className="muted small">Aún nadie ha confirmado. Cuando una persona acepte, aparecerá aquí con su teléfono.</p>
         ) : (
@@ -114,10 +170,12 @@ export function CompanyShiftDetailPage() {
               <thead>
                 <tr>
                   <th>Persona</th>
-                  <th>Ocupación</th>
                   <th>Calificación</th>
+                  {s.requiredSkills.length > 0 && <th>Habilidades</th>}
+                  {showSizes && <th>Tallas</th>}
                   <th>Teléfono</th>
                   <th>Valor pactado</th>
+                  <th>Asistencia</th>
                   <th>Estado</th>
                 </tr>
               </thead>
@@ -126,11 +184,37 @@ export function CompanyShiftDetailPage() {
                   <tr key={a.id}>
                     <td data-label="Persona">
                       {a.person.firstName} {a.person.lastName}
+                      {a.person.occupation && <div className="small muted">{a.person.occupation}</div>}
                     </td>
-                    <td data-label="Ocupación">{a.person.occupation ?? '—'}</td>
                     <td data-label="Calificación">{a.person.ratingCount ? `★ ${a.person.ratingAvg.toFixed(1)} (${a.person.ratingCount})` : 'Nueva'}</td>
+                    {s.requiredSkills.length > 0 && (
+                      <td data-label="Habilidades">
+                        <SkillMatchLabel m={a.person.skillMatch} />
+                      </td>
+                    )}
+                    {showSizes && <td data-label="Tallas">{sizesFor(a.person.sizes, s.uniformItems) ?? '—'}</td>}
                     <td data-label="Teléfono">{a.person.phone ? <a href={`tel:${a.person.phone}`}>{a.person.phone}</a> : '—'}</td>
                     <td data-label="Valor pactado">{formatMoney(a.agreedAmount)}</td>
+                    <td data-label="Asistencia">
+                      <AttendanceCell a={a} />
+                      <div className="row" style={{ gap: 6, marginTop: 4 }}>
+                        {a.status === 'CONFIRMADA' && checkInOpen && (
+                          <Button size="sm" onClick={() => attendance.mutate({ a, action: 'in' })} loading={attendance.isPending && attendance.variables?.a.id === a.id && attendance.variables.action === 'in'}>
+                            Llegó
+                          </Button>
+                        )}
+                        {a.status === 'CONFIRMADA' && active && started && (
+                          <Button size="sm" variant="secondary" onClick={() => attendance.mutate({ a, action: 'noshow' })} loading={attendance.isPending && attendance.variables?.a.id === a.id && attendance.variables.action === 'noshow'}>
+                            No asistió
+                          </Button>
+                        )}
+                        {a.status === 'EN_CURSO' && (
+                          <Button size="sm" variant="secondary" onClick={() => attendance.mutate({ a, action: 'out' })} loading={attendance.isPending && attendance.variables?.a.id === a.id && attendance.variables.action === 'out'}>
+                            Registrar salida
+                          </Button>
+                        )}
+                      </div>
+                    </td>
                     <td data-label="Estado">
                       <StatusBadge status={a.status} />
                     </td>
@@ -167,6 +251,16 @@ export function CompanyShiftDetailPage() {
         </Button>
       </Modal>
 
+      <Modal title="Finalizar turno" open={finishOpen} onClose={() => setFinishOpen(false)}>
+        <p>
+          Quienes están en curso quedarán con salida registrada ahora.
+          {pendingArrivals > 0 && <strong> {pendingArrivals} persona(s) sin llegada registrada quedarán como "No asistió".</strong>}
+        </p>
+        <Button onClick={() => finish.mutate()} loading={finish.isPending}>
+          Sí, finalizar turno
+        </Button>
+      </Modal>
+
       <Modal title="Cancelar turno" open={cancelOpen} onClose={() => setCancelOpen(false)}>
         <p>
           Se cancelará el turno y se notificará a {confirmed.length} persona(s) confirmada(s)
@@ -178,6 +272,27 @@ export function CompanyShiftDetailPage() {
         </Button>
       </Modal>
     </div>
+  );
+}
+
+function AttendanceCell({ a }: { a: ShiftAssignmentRow }) {
+  if (!a.startedAt) return <span className="small muted">{a.status === 'NO_ASISTIO' ? 'No llegó' : 'Sin llegada'}</span>;
+  const where = (m: number | null) => (m === null ? '' : m < 1000 ? ` · a ${m} m del lugar` : ` · a ${(m / 1000).toFixed(1)} km del lugar`);
+  const who = (by: string | null) => (by === 'EMPRESA' ? ' (empresa)' : '');
+  return (
+    <span className="small">
+      Llegó {formatTime(a.startedAt)}
+      {who(a.startedBy)}
+      {where(a.checkInMeters)}
+      {a.finishedAt && (
+        <>
+          <br />
+          Salió {formatTime(a.finishedAt)}
+          {who(a.finishedBy)}
+          {where(a.checkOutMeters)}
+        </>
+      )}
+    </span>
   );
 }
 
@@ -217,7 +332,7 @@ function CandidatesList({ shiftId }: { shiftId: string }) {
                   {formatDistance(p.distanceKm)}
                   {p.outsideMaxRadius && <div className="small muted">fuera del radio</div>}
                 </td>
-                <td data-label="Habilidades">{p.skills.slice(0, 4).join(', ') || '—'}</td>
+                <td data-label="Habilidades">{p.skillMatch.matched.length + p.skillMatch.missing.length > 0 ? <SkillMatchLabel m={p.skillMatch} /> : p.skills.slice(0, 4).join(', ') || '—'}</td>
                 <td data-label="Calificación">{p.ratingCount ? `★ ${p.ratingAvg.toFixed(1)}` : 'Nueva'}</td>
                 <td data-label="Afinidad">{Math.round(p.score * 100)}%</td>
               </tr>

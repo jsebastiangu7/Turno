@@ -43,6 +43,8 @@ export const PERSON_SELECT = {
   experience: true,
   skills: true,
   availability: true,
+  sizes: true,
+  dietaryNotes: true,
   validationStatus: true,
   locationConsent: true,
   locationUpdatedAt: true,
@@ -170,7 +172,7 @@ export class PersonsService {
     const person = await this.prisma.personProfile.findUniqueOrThrow({
       where: { userId },
     });
-    const { sectorIds, availability, ...rest } = dto;
+    const { sectorIds, availability, sizes, dietaryNotes, ...rest } = dto;
     await this.prisma.$transaction(async (tx) => {
       await tx.personProfile.update({
         where: { id: person.id },
@@ -178,6 +180,19 @@ export class PersonsService {
           ...rest,
           ...(availability
             ? { availability: availability as unknown as Prisma.InputJsonValue }
+            : {}),
+          // Las tallas vacías se descartan para no guardar claves sin valor
+          ...(sizes
+            ? {
+                sizes: Object.fromEntries(
+                  Object.entries(sizes).filter(
+                    ([, v]) => v !== undefined && v !== null && v !== '',
+                  ),
+                ) as Prisma.InputJsonValue,
+              }
+            : {}),
+          ...(dietaryNotes !== undefined
+            ? { dietaryNotes: dietaryNotes || null }
             : {}),
         },
       });

@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import type { FeedShift, Shift } from '../types/shift';
+import type { FeedShift, Shift, SkillMatch } from '../types/shift';
 import { formatDate, formatDistance, formatMoney, formatTime, hoursBetween } from '../utils/format';
 import { StatusBadge } from './ui';
 
@@ -51,9 +51,23 @@ export function ShiftCard({ shift, to }: { shift: FeedShift; to: string }) {
         </span>
         {shift.paymentType === 'NEGOCIABLE' && <span className="badge badge-warning">Negociable</span>}
         {shift.pendingCounterOffer && <StatusBadge status="PENDIENTE" />}
-        {!shift.meetsRequirements && <span className="badge badge-danger">No cumples requisitos</span>}
+        {shift.missingSkills.length > 0 && (
+          <span className="badge badge-warning">
+            Tienes {shift.requiredSkills.length - shift.missingSkills.length}/{shift.requiredSkills.length} habilidades
+          </span>
+        )}
       </div>
       {shift.requirements.length > 0 && <div className="small muted">Requisitos: {shift.requirements.join(' · ')}</div>}
     </Link>
+  );
+}
+
+/** "67 % · falta: Inglés" */
+export function SkillMatchLabel({ m }: { m: SkillMatch }) {
+  return (
+    <span className="small">
+      <span className={`badge ${m.pct === 100 ? 'badge-success' : m.pct >= 50 ? 'badge-warning' : 'badge-danger'}`}>{m.pct}%</span>
+      {m.missing.length > 0 && <span className="muted"> falta: {m.missing.join(', ')}</span>}
+    </span>
   );
 }

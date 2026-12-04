@@ -21,6 +21,8 @@ interface Form {
   sectorIds: string[];
   days: number[];
   slots: Availability['slots'];
+  sizes: { camisa: string; pantalon: string; calzado: string; gorra: string; chaleco: string; estaturaCm: string };
+  dietaryNotes: string;
 }
 
 export function PersonProfilePage() {
@@ -47,6 +49,15 @@ export function PersonProfilePage() {
         sectorIds: p.sectors.map((s) => s.id),
         days: p.availability?.days ?? [],
         slots: p.availability?.slots ?? [],
+        sizes: {
+          camisa: p.sizes?.camisa ?? '',
+          pantalon: p.sizes?.pantalon ?? '',
+          calzado: p.sizes?.calzado ?? '',
+          gorra: p.sizes?.gorra ?? '',
+          chaleco: p.sizes?.chaleco ?? '',
+          estaturaCm: p.sizes?.estaturaCm ? String(p.sizes.estaturaCm) : '',
+        },
+        dietaryNotes: p.dietaryNotes ?? '',
       });
   }, [profile.data, reset]);
 
@@ -61,6 +72,8 @@ export function PersonProfilePage() {
         skills: f.skills,
         sectorIds: f.sectorIds,
         availability: { days: f.days, slots: f.slots },
+        sizes: { ...f.sizes, estaturaCm: f.sizes.estaturaCm ? Number(f.sizes.estaturaCm) : undefined },
+        dietaryNotes: f.dietaryNotes,
       }),
     onSuccess: (data) => {
       qc.setQueryData(['person-me'], data);
@@ -132,6 +145,27 @@ export function PersonProfilePage() {
         <Controller name="sectorIds" control={control} render={({ field }) => <ChipSelect label="Sectores de interés" options={(sectors.data ?? []).map((s) => ({ value: s.id, label: s.name }))} value={field.value ?? []} onChange={field.onChange} />} />
         <Controller name="days" control={control} render={({ field }) => <ChipSelect label="Días disponibles" options={DAYS} value={field.value ?? []} onChange={field.onChange} />} />
         <Controller name="slots" control={control} render={({ field }) => <ChipSelect label="Franjas" options={SLOTS} value={field.value ?? []} onChange={field.onChange} />} />
+
+        <h2>Tallas y medidas</h2>
+        <p className="small muted">Para turnos con dotación (uniforme). Solo las ven las empresas de los turnos que tomes y que entreguen dotación.</p>
+        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 140px), 1fr))' }}>
+          <Input label="Camiseta / camisa" placeholder="Ej. M" maxLength={10} {...register('sizes.camisa')} />
+          <Input label="Pantalón" placeholder="Ej. 32" maxLength={10} {...register('sizes.pantalon')} />
+          <Input label="Zapatos / botas" placeholder="Ej. 40" maxLength={10} {...register('sizes.calzado')} />
+          <Input label="Gorra" placeholder="Ej. Única" maxLength={10} {...register('sizes.gorra')} />
+          <Input label="Chaleco / chaqueta" placeholder="Ej. L" maxLength={10} {...register('sizes.chaleco')} />
+          <Input label="Estatura (cm)" type="number" min={100} max={230} placeholder="Ej. 170" {...register('sizes.estaturaCm')} />
+        </div>
+
+        <h2>Alimentación</h2>
+        <Textarea
+          label="Alergias o restricciones alimentarias (opcional)"
+          rows={2}
+          maxLength={300}
+          placeholder="Ej. Alergia al maní · vegetariana"
+          hint="Dato de salud: solo lo ven las empresas de turnos con alimentación en los que participes."
+          {...register('dietaryNotes')}
+        />
         <div>
           <Button type="submit" loading={save.isPending}>
             Guardar cambios

@@ -1,4 +1,4 @@
-import { computeFactors, expandRadius, localDaySlot, meetsSkills, score, type RankingWeights } from './ranking.js';
+import { computeFactors, expandRadius, localDaySlot, meetsSkills, score, skillMatch, type RankingWeights } from './ranking.js';
 
 const W: RankingWeights = { distance: 0.45, compatibility: 0.2, availability: 0.1, time: 0.1, pay: 0.1, relevance: 0.05 };
 const shift = {
@@ -81,5 +81,11 @@ describe('Expansión progresiva del radio', () => {
     const r = expandRadius(people, [1, 3, 5], 50, 2);
     expect(r.radiusKm).toBe(1);
     expect(r.items).toHaveLength(3);
+  });
+
+  it('coincidencia parcial de habilidades: porcentaje y faltantes, sin importar tildes ni mayúsculas', () => {
+    expect(skillMatch(['bartender', 'logistica'], ['Bartender', 'Logística', 'Inglés'])).toEqual({ pct: 67, matched: ['Bartender', 'Logística'], missing: ['Inglés'] });
+    expect(skillMatch([], [])).toEqual({ pct: 100, matched: [], missing: [] });
+    expect(skillMatch([], ['Cocina']).pct).toBe(0);
   });
 });

@@ -12,6 +12,7 @@ import { LocationPicker } from '../../components/LocationPicker';
 import { ChipSelect, TagInput } from '../../components/TagInput';
 import { formatMoney } from '../../utils/format';
 import { latLngSchema } from '../../utils/validation';
+import { UNIFORM_ITEMS, isFoodBenefit, isUniformBenefit } from '../../utils/shiftExtras';
 
 /** Combina fecha + horas. Si la hora final es menor o igual, el turno termina al día siguiente. */
 export function buildRange(date: string, start: string, end: string) {
@@ -39,6 +40,9 @@ const schema = z
     requirements: z.array(z.string()),
     requiredSkills: z.array(z.string()),
     benefitIds: z.array(z.string()),
+    uniformItems: z.array(z.enum(['CAMISA', 'PANTALON', 'GORRA', 'CALZADO', 'CHALECO'])),
+    uniformReturnable: z.boolean(),
+    foodDetails: z.string().trim().max(500, 'Máximo 500 caracteres'),
     useCompanyLocation: z.boolean(),
     locationName: z.string().trim().max(120).optional(),
     address: z.string().trim().optional(),
@@ -90,6 +94,9 @@ export function ShiftFormPage() {
       requirements: [],
       requiredSkills: [],
       benefitIds: [],
+      uniformItems: [],
+      uniformReturnable: false,
+      foodDetails: '',
       useCompanyLocation: false,
       locationName: '',
       address: '',
@@ -101,6 +108,10 @@ export function ShiftFormPage() {
   const create = useMutation({
     mutationFn: ({ f, publish }: { f: Form; publish: boolean }) => {
       const r = buildRange(f.date, f.start, f.end)!;
+      // Dotación y alimentación solo se envían si se eligió el beneficio correspondiente
+      const chosen = (benefits.data ?? []).filter((b) => f.benefitIds.includes(b.id));
+      const withUniform = chosen.some((b) => isUniformBenefit(b.name));
+      const withFood = chosen.some((b) => isFoodBenefit(b.name));
       return shiftsService.create({
         sectorId: f.sectorId,
         title: f.title,
@@ -115,6 +126,9 @@ export function ShiftFormPage() {
         requirements: f.requirements,
         requiredSkills: f.requiredSkills,
         benefitIds: f.benefitIds,
+        uniformItems: withUniform ? f.uniformItems : [],
+        uniformReturnable: withUniform ? f.uniformReturnable : false,
+        foodDetails: withFood ? f.foodDetails || undefined : undefined,
         publish,
         location: f.useCompanyLocation
           ? { useCompanyLocation: true, locationName: f.locationName || undefined }
@@ -133,6 +147,9 @@ export function ShiftFormPage() {
   const amount = Number(w.amount) || 0;
   const slots = Number(w.requiredSlots) || 0;
   const perPerson = w.rateUnit === 'POR_HORA' && range ? amount * range.hours : amount;
+  const chosenBenefits = (benefits.data ?? []).filter((b) => w.benefitIds.includes(b.id));
+  const showUniform = chosenBenefits.some((b) => isUniformBenefit(b.name));
+  const showFood = chosenBenefits.some((b) => isFoodBenefit(b.name));
 
   return (
     <div className="stack">
@@ -224,6 +241,42 @@ export function ShiftFormPage() {
             name="benefitIds"
             render={({ field }) => <ChipSelect label="Beneficios incluidos" options={(benefits.data ?? []).map((b) => ({ value: b.id, label: b.name }))} value={field.value} onChange={field.onChange} />}
           />
+          {showUniform && (
+            <div className="card card-flat stack">
+              <Controller
+                control={control}
+                name="uniformItems"
+                render={({ field }) => <ChipSelect label="¿Qué dotación entregas?" options={UNIFORM_ITEMS.map((u) => ({ value: u.value, label: u.label }))} value={field.value} onChange={field.onChange} />}
+              />
+              <Controller
+                control={control}
+                name="uniformReturnable"
+                render={({ field }) => (
+                  <div className="chips" role="radiogroup" aria-label="¿Se devuelve la dotación?">
+                    <button type="button" className="chip" aria-pressed={field.value} onClick={() => field.onChange(true)}>
+                      Devolutiva (se devuelve al terminar)
+                    </button>
+                    <button type="button" className="chip" aria-pressed={!field.value} onClick={() => field.onChange(false)}>
+                      No devolutiva (la persona se la queda)
+                    </button>
+                  </div>
+                )}
+              />
+              <p className="small muted">Verás las tallas de cada persona confirmada en el detalle del turno.</p>
+            </div>
+          )}
+          {showFood && (
+            <div className="card card-flat stack">
+              <Textarea
+                label="¿Qué alimentación ofreces?"
+                rows={2}
+                placeholder="Ej. Almuerzo ejecutivo y refrigerio a media tarde"
+                error={errors.foodDetails?.message}
+                hint="Verás las alergias o restricciones alimentarias que declaren las personas confirmadas."
+                {...register('foodDetails')}
+              />
+            </div>
+          )}
         </section>
 
         <section className="card stack">
@@ -232,7 +285,7 @@ export function ShiftFormPage() {
           <Controller
             control={control}
             name="requiredSkills"
-            render={({ field }) => <TagInput label="Habilidades obligatorias" placeholder="Ej. Bartender" value={field.value} onChange={field.onChange} hint="Solo podrán aceptar quienes tengan estas habilidades en su perfil." />}
+            render={({ field }) => <TagInput label="Habilidades deseadas" placeholder="Ej. Bartender" value={field.value} onChange={field.onChange} hint="No bloquean: cualquiera puede postularse y verás qué porcentaje cumple cada persona." />}
           />
           <Input label="Edad mínima (opcional)" type="number" min={18} max={80} error={errors.minAge?.message} {...register('minAge')} />
         </section>

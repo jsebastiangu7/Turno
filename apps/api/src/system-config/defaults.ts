@@ -24,6 +24,10 @@ export const CONFIG_DEFAULTS = {
   'ranking.distanceHalfKm': 3,
   /** Segundos que debe esperar quien canceló un turno para volver a tomarlo. */
   'hiring.rejoinCooldownSeconds': 15,
+  /** Minutos antes del inicio en que se avisa que el turno está próximo a iniciar. */
+  'attendance.reminderMinutes': 60,
+  /** Minutos antes del inicio desde los que se puede marcar la llegada. */
+  'attendance.checkInEarlyMinutes': 60,
 } as const;
 
 export type ConfigKey = keyof typeof CONFIG_DEFAULTS;
@@ -42,4 +46,8 @@ export const CONFIG_DESCRIPTIONS: Record<ConfigKey, string> = {
     'Distancia (km) a la que el puntaje de proximidad cae a la mitad',
   'hiring.rejoinCooldownSeconds':
     'Segundos que debe esperar una persona que canceló un turno para volver a tomarlo',
+  'attendance.reminderMinutes':
+    'Minutos antes del inicio en que se avisa a la persona y a la empresa que el turno está próximo',
+  'attendance.checkInEarlyMinutes':
+    'Minutos antes del inicio desde los que se puede marcar la llegada',
 };

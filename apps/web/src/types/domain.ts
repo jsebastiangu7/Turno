@@ -1,3 +1,4 @@
+import type { Sizes } from './shift';
 import type { ValidationStatus } from './auth';
 
 export interface CatalogItem {
@@ -59,6 +60,8 @@ export interface PersonProfile {
   experience?: string | null;
   skills: string[];
   availability: Availability;
+  sizes: Sizes;
+  dietaryNotes: string | null;
   validationStatus: ValidationStatus;
   locationConsent: boolean;
   locationUpdatedAt?: string | null;

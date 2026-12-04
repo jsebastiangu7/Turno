@@ -21,7 +21,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import { PaymentType, RateUnit, ShiftStatus } from '@prisma/client';
+import { PaymentType, RateUnit, ShiftStatus, UniformItem } from '@prisma/client';
 import { PaginationQueryDto } from '../../common/dto/pagination.dto.js';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -54,10 +54,17 @@ export class CreateShiftDto {
   @ApiPropertyOptional({ type: [String], description: 'Requisitos descriptivos (ej. camisa blanca)' })
   @IsOptional() @Transform(list) @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(160, { each: true })
   requirements?: string[];
-  @ApiPropertyOptional({ type: [String], description: 'Habilidades obligatorias para aceptar' })
+  @ApiPropertyOptional({ type: [String], description: 'Habilidades deseadas (no bloquean: se muestra el % de coincidencia)' })
   @IsOptional() @Transform(list) @IsArray() @ArrayMaxSize(10) @IsString({ each: true }) @MaxLength(40, { each: true })
   requiredSkills?: string[];
   @ApiPropertyOptional({ minimum: 18 }) @IsOptional() @IsInt() @Min(18) @Max(80) minAge?: number;
+  @ApiPropertyOptional({ enum: UniformItem, isArray: true, description: 'Prendas de dotación que entrega la empresa' })
+  @IsOptional() @IsArray() @ArrayMaxSize(5) @IsEnum(UniformItem, { each: true })
+  uniformItems?: UniformItem[];
+  @ApiPropertyOptional({ description: 'La dotación se devuelve al terminar el turno' }) @IsOptional() @IsBoolean() uniformReturnable?: boolean;
+  @ApiPropertyOptional({ description: 'Qué alimentación se ofrece (ej. almuerzo ejecutivo, refrigerio)' })
+  @IsOptional() @Transform(trim) @IsString() @MaxLength(500)
+  foodDetails?: string;
   @ApiProperty({ example: 10, description: 'Número de personas requeridas' }) @IsInt() @Min(1) @Max(500) requiredSlots: number;
   @ApiProperty({ type: ShiftLocationDto }) @ValidateNested() @Type(() => ShiftLocationDto) location: ShiftLocationDto;
   @ApiPropertyOptional({ default: true, description: 'Publicar de inmediato (si no, queda en borrador)' }) @IsOptional() @IsBoolean() publish?: boolean;
@@ -70,6 +77,9 @@ export class UpdateShiftDto {
   @ApiPropertyOptional() @IsOptional() @IsArray() @ArrayMaxSize(20) @IsUUID('all', { each: true }) benefitIds?: string[];
   @ApiPropertyOptional() @IsOptional() @Transform(list) @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) requirements?: string[];
   @ApiPropertyOptional() @IsOptional() @IsInt() @Min(1) @Max(500) requiredSlots?: number;
+  @ApiPropertyOptional({ enum: UniformItem, isArray: true }) @IsOptional() @IsArray() @ArrayMaxSize(5) @IsEnum(UniformItem, { each: true }) uniformItems?: UniformItem[];
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() uniformReturnable?: boolean;
+  @ApiPropertyOptional() @IsOptional() @Transform(trim) @IsString() @MaxLength(500) foodDetails?: string;
   // Solo en borrador:
   @ApiPropertyOptional() @IsOptional() @IsUUID() sectorId?: string;
   @ApiPropertyOptional() @IsOptional() @IsDateString() startsAt?: string;
