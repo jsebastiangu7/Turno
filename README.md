@@ -71,7 +71,8 @@ cd ../web && npm test
 1. **Neon**: crea el proyecto y la base `turno`. Activa PostGIS (la primera migración ejecuta `CREATE EXTENSION postgis`). Copia la cadena *pooled* (`DATABASE_URL`) y la directa (`DIRECT_DATABASE_URL`).
 2. **Cloudflare R2**: crea el bucket `turno-documentos` (privado) y un token de API con permisos de lectura/escritura sobre ese bucket.
 3. **Render**: *New → Blueprint* apuntando a este repositorio. Completa las variables marcadas como `sync: false` (Neon, R2, SMTP, `CORS_ORIGINS`, `VITE_API_URL`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`). Los secretos JWT se generan solos.
-4. **Dominio (SiteGround)**: en *Custom Domains* de Render agrega `app.tudominio.co` (web) y `api.tudominio.co` (API) y crea los registros CNAME que Render indique en el DNS de SiteGround. Con ambos bajo el mismo dominio, cambia `COOKIE_SAMESITE` a `lax`.
+4. **Dominio (SiteGround)**: en *Custom Domains* de Render agrega `app.tudominio.co` (web) y `api.tudominio.co` (API) y crea los registros CNAME que Render indique en el DNS de SiteGround. Con ambos bajo el mismo dominio, cambia `COOKIE_SAMESITE` a `lax`, actualiza `CORS_ORIGINS`/`WEB_URL` (API) y `VITE_API_URL` (web).
+   - Mientras web y API vivan en dos `*.onrender.com`, la cookie de sesión es de terceros (`onrender.com` está en la Public Suffix List). Se envía como `Partitioned` (CHIPS) para que Chrome, Edge y Firefox la acepten, pero Safari/iPhone y Brave pueden seguir pidiendo login al recargar. El dominio propio es la solución definitiva.
 
 ## Fases
 

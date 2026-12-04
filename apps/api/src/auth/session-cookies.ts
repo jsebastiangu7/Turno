@@ -13,11 +13,15 @@ export class SessionCookies {
   options(expires?: Date): CookieOptions {
     const sameSite =
       this.config.get<'lax' | 'strict' | 'none'>('COOKIE_SAMESITE') ?? 'lax';
+    const crossSite = sameSite === 'none';
     return {
       httpOnly: true,
-      secure:
-        this.config.get('NODE_ENV') === 'production' || sameSite === 'none',
+      secure: this.config.get('NODE_ENV') === 'production' || crossSite,
       sameSite,
+      // Con web y API en sitios distintos (p. ej. dos *.onrender.com) la cookie es de terceros
+      // y Chrome, Safari y Brave la bloquean: la sesión se perdía al recargar. "Partitioned"
+      // (CHIPS) la guarda ligada al sitio de la web, que es lo único que necesitamos.
+      ...(crossSite ? { partitioned: true } : {}),
       path: '/api/auth',
       expires,
     };

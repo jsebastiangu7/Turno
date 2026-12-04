@@ -27,7 +27,7 @@ services:
         generateValue: true
       - key: CORS_ORIGINS # ej: https://turno-web.onrender.com,https://app.tudominio.co
         sync: false
-      - key: COOKIE_SAMESITE # none mientras web y API usen *.onrender.com; lax con dominio propio compartido
+      - key: COOKIE_SAMESITE # none mientras web y API usen *.onrender.com (cookie Partitioned); lax con dominio propio compartido
         value: none
       - key: WEB_URL
         sync: false
