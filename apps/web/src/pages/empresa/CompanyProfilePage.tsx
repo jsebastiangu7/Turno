@@ -74,7 +74,7 @@ export function CompanyProfilePage() {
       <PageHead title={c.tradeName} subtitle={`${c.legalName} · NIT ${c.nit}-${c.verificationDigit}`} actions={<StatusBadge status={c.validationStatus} />} />
       <form className="card stack" onSubmit={handleSubmit((f) => save.mutate(f))}>
         <h2>Datos de la empresa</h2>
-        <p className="small muted">La razón social y el NIT solo los puede corregir el equipo de Turno.</p>
+        <p className="small muted">La razón social y el NIT solo los puede corregir el equipo de Turnea.</p>
         <div className="grid-2">
           <Input label="Nombre comercial" {...register('tradeName')} />
           <Select label="Sector" {...register('sectorId')}>

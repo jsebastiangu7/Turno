@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useState } from 'react';
+import { AuthShell } from '../../components/AuthShell';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button, Input } from '../../components/ui';
@@ -36,31 +37,39 @@ export function LoginPage() {
   };
 
   return (
-    <div className="auth-page">
-      <div className="auth-card card stack">
-        <div>
-          <Link to="/" className="brand" style={{ color: 'var(--action)' }}>
-            Turno
-          </Link>
-          <h1 style={{ marginTop: 12 }}>Ingresar</h1>
-          <p className="muted">Empresas, personas y administradores usan el mismo acceso.</p>
-        </div>
-        {error && (
-          <div className="alert alert-danger" role="alert">
-            {error}
-          </div>
-        )}
-        <form className="stack" onSubmit={handleSubmit(onSubmit)} noValidate>
-          <Input label="Correo electrónico" type="email" autoComplete="email" {...register('email')} error={errors.email?.message} />
-          <Input label="Contraseña" type="password" autoComplete="current-password" {...register('password')} error={errors.password?.message} />
-          <Button type="submit" block loading={isSubmitting}>
-            Ingresar
-          </Button>
-        </form>
-        <p className="small center muted">
-          ¿No tienes cuenta? <Link to="/registro/persona">Busco turnos</Link> · <Link to="/registro/empresa">Soy empresa</Link>
-        </p>
+    <AuthShell
+      title="Te damos la bienvenida a Turnea."
+      points={[
+        'Empresas: sigue tus turnos y cupos en vivo.',
+        'Personas: encuentra turnos cerca de ti.',
+        'Un solo acceso para todos los perfiles.',
+      ]}
+    >
+      <div>
+        <h1>Ingresar</h1>
+        <p className="muted">Empresas, personas y administradores usan el mismo acceso.</p>
       </div>
-    </div>
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
+      <form className="stack" onSubmit={handleSubmit(onSubmit)} noValidate>
+        <Input label="Correo electrónico" type="email" autoComplete="email" {...register('email')} error={errors.email?.message} />
+        <Input
+          label="Contraseña"
+          type="password"
+          autoComplete="current-password"
+          {...register('password')}
+          error={errors.password?.message}
+        />
+        <Button type="submit" block loading={isSubmitting}>
+          Ingresar
+        </Button>
+      </form>
+      <p className="small center muted">
+        ¿No tienes cuenta? <Link to="/registro/persona">Busco turnos</Link> · <Link to="/registro/empresa">Soy empresa</Link>
+      </p>
+    </AuthShell>
   );
 }

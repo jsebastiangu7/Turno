@@ -48,9 +48,9 @@ class EmailChannel implements NotificationChannel {
     const web = this.config.get<string>('WEB_URL') ?? '';
     await this.transport.sendMail({
       from:
-        this.config.get<string>('SMTP_FROM') ?? 'Turno <no-responder@turno.co>',
+        this.config.get<string>('SMTP_FROM') ?? 'Turnea <no-responder@turnea.co>',
       to: to.email,
-      subject: `Turno · ${n.title}`,
+      subject: `Turnea · ${n.title}`,
       text: `${n.body}\n\n${web}`,
     });
   }

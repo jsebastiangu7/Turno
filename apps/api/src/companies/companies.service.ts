@@ -141,7 +141,7 @@ export class CompaniesService {
     void this.notifications.notify({
       userId: user.id,
       type: 'REGISTRO',
-      title: `¡Bienvenidos a Turno, ${dto.tradeName}!`,
+      title: `¡Bienvenidos a Turnea, ${dto.tradeName}!`,
       body: 'Carga los documentos de la empresa para validarla y empezar a publicar turnos.',
       email: true,
     });

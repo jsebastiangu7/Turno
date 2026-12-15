@@ -15,6 +15,6 @@ async function bootstrap() {
   app.enableShutdownHooks();
   const port = Number(config.get('PORT') ?? 3000);
   await app.listen(port, '0.0.0.0');
-  Logger.log(`Turno API escuchando en :${port}`, 'Bootstrap');
+  Logger.log(`Turnea API escuchando en :${port}`, 'Bootstrap');
 }
 await bootstrap();

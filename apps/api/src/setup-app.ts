@@ -34,7 +34,7 @@ export function setupApp(app: INestApplication) {
 
 export function setupSwagger(app: INestApplication) {
   const doc = new DocumentBuilder()
-    .setTitle('Turno API')
+    .setTitle('Turnea API')
     .setDescription('Marketplace geolocalizado de turnos de trabajo por horas')
     .setVersion('0.1.0')
     .addBearerAuth()

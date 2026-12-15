@@ -1,5 +1,5 @@
 /**
- * Cliente REST de Turno.
+ * Cliente REST de Turnea.
  * - El access token vive solo en memoria (no en localStorage) para reducir el impacto de XSS.
  * - El refresh token viaja en una cookie httpOnly que el navegador envía a /api/auth.
  * - Ante un 401 se intenta renovar la sesión una sola vez (petición compartida) y se reintenta.

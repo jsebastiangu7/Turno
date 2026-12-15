@@ -5,7 +5,7 @@ import { ErrorState, Loading, PageHead } from '../../components/ui';
 
 function Stat({ label, value, to }: { label: string; value: number; to?: string }) {
   const body = (
-    <div className="card stat">
+    <div className="card stat stat-card">
       <span className="stat-value">{value}</span>
       <span className="stat-label">{label}</span>
     </div>

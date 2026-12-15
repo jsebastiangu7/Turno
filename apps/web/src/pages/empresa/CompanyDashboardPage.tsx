@@ -104,7 +104,7 @@ export function CompanyDashboardPage() {
 
 function Stat({ label, value, highlight }: { label: string; value: number; highlight?: boolean }) {
   return (
-    <div className={`card stat ${highlight ? 'card-accent' : ''}`}>
+    <div className={`card stat stat-card ${highlight ? 'card-accent' : ''}`}>
       <span className="stat-value">{value}</span>
       <span className="stat-label">{label}</span>
     </div>

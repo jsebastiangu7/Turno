@@ -138,7 +138,7 @@ export class PersonsService {
     void this.notifications.notify({
       userId: user.id,
       type: 'REGISTRO',
-      title: `¡Bienvenido a Turno, ${dto.firstName}!`,
+      title: `¡Bienvenido a Turnea, ${dto.firstName}!`,
       body: 'Carga tus documentos para validar tu cuenta y empezar a aceptar turnos.',
       email: true,
     });

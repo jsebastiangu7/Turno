@@ -1,5 +1,5 @@
 /**
- * Motor de ranking de Turno. Funciones puras (sin base de datos) para poder probarlas
+ * Motor de ranking de Turnea. Funciones puras (sin base de datos) para poder probarlas
  * y cambiar los pesos desde administración sin reescribir el sistema.
  *
  * Cada factor devuelve un valor entre 0 y 1; el puntaje final es el promedio ponderado.

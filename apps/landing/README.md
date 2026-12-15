@@ -1,4 +1,4 @@
-# Landing de Turno
+# Landing de Turnea
 
 Página de ventas estática, un solo archivo (`index.html`), sin build.
 

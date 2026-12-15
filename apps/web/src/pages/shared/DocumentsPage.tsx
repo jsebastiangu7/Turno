@@ -12,7 +12,7 @@ export function DocumentsPage() {
         subtitle={user?.role === 'EMPRESA' ? 'Necesarios para publicar turnos.' : 'Necesarios para aceptar turnos.'}
         actions={status && <StatusBadge status={status} />}
       />
-      <div className="alert small">Tus archivos son privados: solo tú y el equipo de validación de Turno pueden verlos, mediante enlaces temporales.</div>
+      <div className="alert small">Tus archivos son privados: solo tú y el equipo de validación de Turnea pueden verlos, mediante enlaces temporales.</div>
       <DocumentsPanel />
     </div>
   );
