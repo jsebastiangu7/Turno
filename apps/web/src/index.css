@@ -1739,3 +1739,197 @@ a:hover {
     padding: 22px 20px;
   }
 }
+
+/* ───────── Degradados de marca ─────────
+   Empresa: azul profundo → azul acción. Persona: naranja → ámbar. Acción: azul → celeste.
+   Marca (mixto): azul profundo → azul acción → naranja, para acentos y cierres. */
+:root {
+  --grad-empresa: linear-gradient(135deg, #022b52 0%, #033f73 40%, #076df2 100%);
+  --grad-persona: linear-gradient(135deg, #e06f00 0%, #f28907 45%, #ffb347 100%);
+  --grad-action: linear-gradient(135deg, #076df2 0%, #0785f2 55%, #3aa3ff 100%);
+  --grad-admin: linear-gradient(135deg, #0b1220 0%, #1a2638 55%, #2c3e58 100%);
+  --grad-brand:
+    radial-gradient(760px 420px at 100% 110%, rgb(242 137 7 / 75%), transparent 70%),
+    linear-gradient(120deg, #022b52 0%, #033f73 35%, #076df2 100%);
+  --grad-text: linear-gradient(100deg, #033f73 0%, #076df2 45%, #3aa3ff 100%);
+  --brand-grad: var(--grad-action);
+}
+[data-theme='empresa'] {
+  --brand-grad: var(--grad-empresa);
+}
+[data-theme='persona'] {
+  --brand-grad: var(--grad-persona);
+}
+[data-theme='admin'] {
+  --brand-grad: var(--grad-admin);
+}
+.grad-text {
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Botones: el degradado se pinta encima del color base */
+.btn {
+  background-image: var(--btn-grad, none);
+  background-size: 140% 100%;
+  background-position: 0% 0;
+  transition:
+    background-position 0.25s,
+    background-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.btn:hover {
+  background-position: 100% 0;
+  box-shadow: 0 8px 20px rgb(7 109 242 / 22%);
+}
+.btn:not(.btn-secondary, .btn-ghost, .btn-danger, .btn-success, .btn-light) {
+  --btn-grad: var(--grad-action);
+  border-color: transparent;
+}
+.btn-persona {
+  --btn-grad: var(--grad-persona) !important;
+}
+.btn-persona:hover {
+  box-shadow: 0 8px 20px rgb(242 137 7 / 28%);
+}
+.btn-dark {
+  --btn-grad: var(--grad-empresa) !important;
+}
+
+/* App: franja, etiqueta, navegación activa, cabecera de página, stats y cupos */
+.app-header {
+  border-top: 0;
+}
+.app-header::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--brand-grad);
+}
+.brand-tag,
+.nav a.active,
+.chip[aria-pressed='true'],
+.steps span.done {
+  background: var(--brand-grad);
+  border-color: transparent;
+}
+.page-head {
+  background: var(--brand-grad);
+}
+.page-head::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(500px 220px at 85% 120%, rgb(255 255 255 / 16%), transparent 70%);
+  pointer-events: none;
+}
+.stat-card::before {
+  background: var(--brand-grad);
+}
+.slots-bar > span {
+  background: var(--grad-action);
+}
+.card-accent {
+  border-top: 0;
+  position: relative;
+  overflow: hidden;
+}
+.card-accent::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--brand-grad);
+}
+.auth-aside {
+  background: var(--brand-grad) !important;
+}
+.auth-page:not([data-theme]) .auth-aside {
+  --brand-grad: var(--grad-empresa);
+}
+
+/* Landing */
+.lp-hero {
+  background:
+    radial-gradient(900px 480px at 95% -10%, rgb(7 109 242 / 22%), transparent 65%),
+    radial-gradient(700px 420px at -5% 110%, rgb(242 137 7 / 20%), transparent 65%),
+    linear-gradient(180deg, #f3f8ff 0%, #ffffff 70%);
+}
+.eyebrow {
+  background: linear-gradient(90deg, #e8f1fe, #fff1df);
+}
+.eyebrow::before {
+  background: var(--grad-persona);
+}
+.lp-stats dt,
+.lp-num {
+  background: var(--grad-text);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.mock {
+  background: var(--grad-empresa);
+}
+.mock-shift .slots-bar > span {
+  background: var(--grad-persona);
+}
+.lp-soft {
+  background: linear-gradient(180deg, #f4f7fb 0%, #eef4fd 100%);
+}
+.lp-aud-empresa {
+  background: var(--grad-empresa);
+}
+.lp-aud-persona {
+  background: var(--grad-persona);
+}
+.lp-vs-yes {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    var(--grad-action) border-box;
+}
+.lp-vs-yes .lp-vs-ic,
+.lp-feature-ic {
+  background: var(--grad-action);
+  color: #fff;
+}
+.lp-step-n {
+  background: var(--grad-empresa);
+}
+.lp-persona-band {
+  background: var(--grad-persona);
+}
+.lp-toggle button[aria-selected='true'] {
+  background: var(--grad-empresa);
+  color: #fff;
+}
+.lp-plan.hot {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(120deg, #076df2, #f28907) border-box;
+}
+.lp-plan-tag {
+  background: linear-gradient(90deg, #076df2, #0785f2);
+}
+.lp-plan-single {
+  border: 2px solid transparent;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    var(--grad-persona) border-box;
+}
+.lp-faq summary::after {
+  background: var(--grad-action);
+  color: #fff;
+}
+.lp-cta {
+  background: var(--grad-brand);
+}
+.lp-footer {
+  background: linear-gradient(180deg, #032a4f 0%, #021a31 100%);
+}
