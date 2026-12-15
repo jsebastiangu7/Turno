@@ -4,6 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { notificationsService } from '../services/notifications.service';
 import { useAuth } from '../contexts/AuthContext';
 import { Icon } from '../components/Icon';
+import { Logo } from '../components/Logo';
+import { PageEyebrowContext } from '../components/ui';
 import { ROLE_LABEL, ROLE_THEME, homeFor } from '../utils/roles';
 
 export interface NavItem {
@@ -14,13 +16,19 @@ export interface NavItem {
 }
 
 /**
- * Estructura común de la aplicación autenticada. El color de cabecera y acentos
- * cambia según el perfil (data-theme): Empresa #033F73, Persona #F28907, Admin neutro.
+ * Estructura común de la aplicación autenticada, con el mismo lenguaje visual de la landing.
+ * El color del perfil (data-theme: Empresa #033F73, Persona #F28907, Admin neutro) se usa en la
+ * franja superior, la etiqueta del perfil, la navegación activa y la cabecera de cada página.
  */
 export function AppLayout({ nav }: { nav: NavItem[] }) {
   const { user, logout, reload } = useAuth();
   const navigate = useNavigate();
-  const notif = useQuery({ queryKey: ['notifications-count'], queryFn: notificationsService.list, refetchInterval: 60_000, enabled: !!user });
+  const notif = useQuery({
+    queryKey: ['notifications-count'],
+    queryFn: notificationsService.list,
+    refetchInterval: 60_000,
+    enabled: !!user,
+  });
   // Una notificación nueva suele ser un cambio de estado (cuenta activada, documento aprobado):
   // se relee el usuario para que banners y permisos se actualicen sin volver a iniciar sesión.
   const unread = notif.data?.unreadCount;
@@ -34,12 +42,19 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
   const theme = ROLE_THEME[user.role];
   const name = user.person ? user.person.firstName : user.company ? user.company.tradeName : user.email;
 
+  const initials = name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
   return (
-    <div data-theme={theme}>
+    <div data-theme={theme} className="app-shell">
       <header className="app-header">
         <div className="container">
-          <Link to={homeFor(user.role)} className="brand">
-            Turno <span className="brand-tag">{ROLE_LABEL[user.role]}</span>
+          <Link to={homeFor(user.role)} className="brand" aria-label={`Turnea, inicio de ${ROLE_LABEL[user.role]}`}>
+            <Logo size={30} />
+            <span className="brand-tag">{ROLE_LABEL[user.role]}</span>
           </Link>
           <nav className="nav" aria-label="Principal">
             {nav.map((item) => (
@@ -49,15 +64,16 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
             ))}
           </nav>
           <span className="header-spacer" />
-          <Link to={`${homeFor(user.role)}/notificaciones`} className="header-btn" style={{ border: 0, position: 'relative' }} aria-label="Notificaciones">
-            🔔
-            {!!notif.data?.unreadCount && (
-              <span className="badge badge-danger" style={{ position: 'absolute', top: -4, right: -6, padding: '0 6px' }}>
-                {notif.data.unreadCount}
-              </span>
-            )}
+          <Link to={`${homeFor(user.role)}/notificaciones`} className="header-btn header-icon" aria-label="Notificaciones">
+            <Icon name="bell" size={18} />
+            {!!notif.data?.unreadCount && <span className="header-count">{notif.data.unreadCount}</span>}
           </Link>
-          <span className="header-user">{name}</span>
+          <span className="header-user" title={name}>
+            <span className="avatar" aria-hidden="true">
+              {initials}
+            </span>
+            <span className="header-name">{name}</span>
+          </span>
           <button
             className="header-btn"
             onClick={async () => {
@@ -71,7 +87,9 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
       </header>
       <main className="app-main">
         <div className="container">
-          <Outlet />
+          <PageEyebrowContext.Provider value={`Turnea · ${ROLE_LABEL[user.role]}`}>
+            <Outlet />
+          </PageEyebrowContext.Provider>
         </div>
       </main>
       <nav className="bottom-nav" aria-label="Navegación móvil">

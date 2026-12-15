@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
+import { PageEyebrowContext } from './pageEyebrow';
 
 export function Loading({ label = 'Cargando…' }: { label?: string }) {
   return (
@@ -33,10 +34,23 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
-export function PageHead({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHead({
+  title,
+  subtitle,
+  actions,
+  eyebrow,
+}: {
+  title: string;
+  subtitle?: ReactNode;
+  actions?: ReactNode;
+  eyebrow?: string;
+}) {
+  const fromLayout = useContext(PageEyebrowContext);
+  const label = eyebrow ?? fromLayout;
   return (
     <div className="page-head row-between">
       <div>
+        {label && <span className="page-eyebrow">{label}</span>}
         <h1>{title}</h1>
         {subtitle && <p>{subtitle}</p>}
       </div>

@@ -1,8 +1,10 @@
-# Turno
+# Turnea
 
 Porque trabajo sí hay.
 
-Marketplace geolocalizado de turnos de trabajo por horas: las empresas publican turnos (uno o varios cupos) y las personas cercanas los aceptan. Turno es solo un puente entre empresas y personas; no actúa como empresa de servicios temporales (EST).
+> Nombre comercial: **Turnea** (el repositorio y los servicios de Render conservan el nombre `turno`).
+
+Marketplace geolocalizado de turnos de trabajo por horas: las empresas publican turnos (uno o varios cupos) y las personas cercanas los aceptan. Turnea es solo un puente entre empresas y personas; no actúa como empresa de servicios temporales (EST).
 
 ## Arquitectura
 
