@@ -1933,3 +1933,11 @@ a:hover {
 .lp-footer {
   background: linear-gradient(180deg, #032a4f 0%, #021a31 100%);
 }
+
+/* Mapas (Leaflet): sus capas usan z-index 400-1000. Se aíslan en su propio contexto
+   para que nunca pasen por encima de la cabecera fija ni de la navegación inferior. */
+.map-box {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+}

@@ -71,7 +71,7 @@ export function LocationPicker({
         </Button>
         <span className="small muted">{value ? 'Punto seleccionado ✓' : 'o toca el mapa para marcar el punto'}</span>
       </div>
-      <div style={{ height: 260, borderRadius: 12, overflow: 'hidden', border: `1px solid ${error ? 'var(--danger)' : 'var(--line)'}` }}>
+      <div className="map-box" style={{ height: 260, borderRadius: 12, overflow: 'hidden', border: `1px solid ${error ? 'var(--danger)' : 'var(--line)'}` }}>
         <MapContainer center={[(value ?? DEFAULT_CENTER).lat, (value ?? DEFAULT_CENTER).lng]} zoom={value ? 15 : 12} style={{ height: '100%', width: '100%' }} scrollWheelZoom={false}>
           <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <ClickHandler onPick={onChange} />
