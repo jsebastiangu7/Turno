@@ -211,7 +211,9 @@ export function LandingPage() {
         <div className="container lp-hero-grid">
           <div>
             <span className="eyebrow">Personal por horas para eventos, logística y servicios</span>
-            <h1>Publica el turno. Llénalo con gente que vive cerca.</h1>
+            <h1>
+              Publica el turno. <span className="grad-text">Llénalo con gente que vive cerca.</span>
+            </h1>
             <p className="lead">
               Turnea muestra tu turno primero a las personas verificadas más cercanas. Ellas aceptan en segundos y tú sigues cada cupo en
               vivo. La relación es directa entre empresa y persona.
