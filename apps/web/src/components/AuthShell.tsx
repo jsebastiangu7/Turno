@@ -24,7 +24,7 @@ export function AuthShell({
     <div className="auth-page" data-theme={theme}>
       <aside className="auth-aside" style={theme ? undefined : { background: 'var(--empresa)', color: '#fff' }}>
         <Link to="/" aria-label="Turnea, inicio">
-          <Logo tone={theme === 'persona' ? 'dark' : 'light'} />
+          <Logo tone={theme === 'persona' ? 'mono' : 'light'} />
         </Link>
         <div style={{ position: 'relative', zIndex: 1 }}>
           <h2>{title}</h2>

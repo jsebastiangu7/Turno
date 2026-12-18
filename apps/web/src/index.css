@@ -191,6 +191,12 @@ a:hover {
 .logo-light {
   color: #fff;
 }
+.logo-accent {
+  color: #F28907;
+}
+.logo-mono .logo-accent {
+  color: inherit;
+}
 .eyebrow {
   display: inline-flex;
   align-items: center;
@@ -2043,4 +2049,55 @@ button.star:hover {
   font-size: 1.6rem;
   font-weight: 800;
   color: var(--brand);
+
+/* Landing: universitarios */
+.lp-student {
+  display: grid;
+  gap: 32px;
+  align-items: center;
+  padding: 40px;
+  border-radius: 28px;
+  background:
+    radial-gradient(600px 300px at 0% 0%, rgb(242 137 7 / 14%), transparent 70%),
+    radial-gradient(600px 300px at 100% 100%, rgb(7 109 242 / 12%), transparent 70%),
+    #fff;
+  border: 1px solid var(--line);
+}
+.lp-student h2 {
+  margin: 16px 0;
+}
+.lp-student .lead {
+  margin-bottom: 24px;
+}
+.lp-student-list {
+  display: grid;
+  gap: 14px;
+}
+.lp-student-list .lp-card {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 20px;
+}
+.lp-student-list .lp-feature-ic {
+  flex: none;
+  margin: 0;
+}
+.lp-feature-ic.lp-feature-ic-persona {
+  background: var(--grad-persona);
+  color: #1d1100;
+}
+@media (min-width: 900px) {
+  .lp-student {
+    grid-template-columns: 1.05fr 0.95fr;
+    padding: 56px;
+  }
+}
+@media (max-width: 640px) {
+  .lp-student {
+    padding: 24px;
+  }
+}
+.lp section[id] {
+  scroll-margin-top: 80px;
 }
