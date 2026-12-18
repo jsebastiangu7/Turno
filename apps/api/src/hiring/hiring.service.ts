@@ -452,7 +452,10 @@ export class HiringService {
       where,
       orderBy: { shift: { startsAt: view === 'historial' ? 'desc' : 'asc' } },
       take: 100,
-      include: { shift: { include: { ...SHIFT_INCLUDE, company: { select: { id: true, tradeName: true, ratingAvg: true, ratingCount: true, city: true, contactName: true, contactPhone: true } } } } },
+      include: {
+        billing: { select: { id: true, status: true, paymentMethod: true } },
+        shift: { include: { ...SHIFT_INCLUDE, company: { select: { id: true, tradeName: true, ratingAvg: true, ratingCount: true, city: true, contactName: true, contactPhone: true } } } },
+      },
     });
     const earlyMin = Number(await this.config.get('attendance.checkInEarlyMinutes'));
     return items.map((a) => {
@@ -468,6 +471,7 @@ export class HiringService {
         checkInOpensAt: new Date(a.shift.startsAt.getTime() - earlyMin * 60_000),
         distanceKm: approxKm(a.distanceMeters),
         viaCounterOffer: !!a.counterOfferId,
+        billing: a.billing,
         shift: presentShift(a.shift, { showAddress: active }),
         // Contacto de la empresa solo para turnos confirmados
         contact: active ? { name: a.shift.company.contactName, phone: a.shift.company.contactPhone } : null,

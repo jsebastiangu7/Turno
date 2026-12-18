@@ -15,6 +15,7 @@ import { CompanyShiftDetailPage } from '../pages/empresa/CompanyShiftDetailPage'
 import { AdminShiftsPage } from '../pages/admin/AdminShiftsPage';
 import { DocumentsPage } from '../pages/shared/DocumentsPage';
 import { NotificationsPage } from '../pages/shared/NotificationsPage';
+import { BillingPage } from '../pages/shared/BillingPage';
 import { PersonProfilePage } from '../pages/persona/PersonProfilePage';
 import { CompanyProfilePage } from '../pages/empresa/CompanyProfilePage';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
@@ -66,6 +67,7 @@ export function AppRoutes() {
           <Route path="documentos" element={<DocumentsPage />} />
           <Route path="perfil" element={<PersonProfilePage />} />
           <Route path="notificaciones" element={<NotificationsPage />} />
+          <Route path="cuentas/:id" element={<BillingPage />} />
         </Route>
       </Route>
 
@@ -77,6 +79,7 @@ export function AppRoutes() {
           <Route path="documentos" element={<DocumentsPage />} />
           <Route path="perfil" element={<CompanyProfilePage />} />
           <Route path="notificaciones" element={<NotificationsPage />} />
+          <Route path="cuentas/:id" element={<BillingPage />} />
         </Route>
       </Route>
 

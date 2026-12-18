@@ -14,6 +14,13 @@ export interface NotificationInput {
   email?: boolean;
 }
 
+export interface EmailMessage {
+  to: string;
+  subject: string;
+  text: string;
+  replyTo?: string;
+}
+
 /** Canal de entrega. Preparado para WhatsApp, SMS o push además del correo. */
 export interface NotificationChannel {
   readonly name: string;
@@ -41,17 +48,23 @@ class EmailChannel implements NotificationChannel {
   }
 
   async send(to: { email: string }, n: NotificationInput) {
+    const web = this.config.get<string>('WEB_URL') ?? '';
+    await this.sendRaw({ to: to.email, subject: `Turnea · ${n.title}`, text: `${n.body}\n\n${web}` });
+  }
+
+  /** Correo libre (por ejemplo, una solicitud de pago dirigida al correo de la empresa). */
+  async sendRaw(m: EmailMessage) {
     if (!this.transport) {
-      this.logger.log(`[sin SMTP] ${to.email}: ${n.title}`);
+      this.logger.log(`[sin SMTP] ${m.to}: ${m.subject}`);
       return;
     }
-    const web = this.config.get<string>('WEB_URL') ?? '';
     await this.transport.sendMail({
       from:
         this.config.get<string>('SMTP_FROM') ?? 'Turnea <no-responder@turnea.co>',
-      to: to.email,
-      subject: `Turnea · ${n.title}`,
-      text: `${n.body}\n\n${web}`,
+      to: m.to,
+      replyTo: m.replyTo,
+      subject: m.subject,
+      text: m.text,
     });
   }
 }
@@ -61,12 +74,19 @@ class EmailChannel implements NotificationChannel {
 export class NotificationsService {
   private readonly logger = new Logger('Notifications');
   private readonly channels: NotificationChannel[];
+  private readonly emailChannel: EmailChannel;
 
   constructor(
     private readonly prisma: PrismaService,
     config: ConfigService,
   ) {
-    this.channels = [new EmailChannel(config)];
+    this.emailChannel = new EmailChannel(config);
+    this.channels = [this.emailChannel];
+  }
+
+  /** Envía un correo directo; lanza error si el servidor SMTP lo rechaza. */
+  sendEmail(m: EmailMessage) {
+    return this.emailChannel.sendRaw(m);
   }
 
   async notify(input: NotificationInput): Promise<void> {

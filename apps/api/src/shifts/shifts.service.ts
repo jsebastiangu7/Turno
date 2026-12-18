@@ -368,6 +368,8 @@ export class ShiftsService {
             finishedBy: true,
             checkInMeters: true,
             checkOutMeters: true,
+            finalAmount: true,
+            billing: { select: { id: true, status: true, paymentMethod: true } },
             person: { select: { ...COMPANY_PERSON_SELECT, phone: true, photoKey: true } },
           },
         },
@@ -410,6 +412,7 @@ export class ShiftsService {
         return {
           ...a,
           agreedAmount: Number(a.agreedAmount),
+          finalAmount: a.finalAmount === null ? null : Number(a.finalAmount),
           distanceKm: approxKm(distanceMeters),
           person: { ...personView(person, active), phone: a.status === 'CONFIRMADA' || a.status === 'EN_CURSO' ? person.phone : null, hasPhoto: !!person.photoKey },
         };
