@@ -191,6 +191,12 @@ a:hover {
 .logo-light {
   color: #fff;
 }
+.logo-accent {
+  color: #F28907;
+}
+.logo-mono .logo-accent {
+  color: inherit;
+}
 .eyebrow {
   display: inline-flex;
   align-items: center;
