@@ -21,7 +21,12 @@ import {
   type RequestMeta,
 } from '../common/decorators/request-meta.decorator.js';
 import { AuthService } from './auth.service.js';
-import { ChangePasswordDto, LoginDto } from './dto/auth.dto.js';
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  LoginDto,
+  ResetPasswordDto,
+} from './dto/auth.dto.js';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -84,6 +89,36 @@ export class AuthController {
   ) {
     await this.auth.logout(req.cookies?.[REFRESH_COOKIE], req.user?.id, meta);
     this.cookies.clear(res);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('forgot-password')
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      'Enviar enlace de recuperación de contraseña (responde igual exista o no la cuenta)',
+  })
+  async forgotPassword(
+    @Body() dto: ForgotPasswordDto,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    await this.auth.requestPasswordReset(dto.email, meta);
+  }
+
+  @Public()
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Post('reset-password')
+  @HttpCode(204)
+  @ApiOperation({
+    summary:
+      'Restablecer la contraseña con el enlace del correo (cierra todas las sesiones)',
+  })
+  async resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @ReqMeta() meta: RequestMeta,
+  ) {
+    await this.auth.resetPassword(dto.token, dto.newPassword, meta);
   }
 
   @ApiBearerAuth()

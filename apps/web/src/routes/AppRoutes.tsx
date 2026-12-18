@@ -3,6 +3,8 @@ import { GuestOnly, RequireAuth } from '../guards/RequireAuth';
 import { AppLayout, type NavItem } from '../layouts/AppLayout';
 import { LandingPage } from '../pages/public/LandingPage';
 import { LoginPage } from '../pages/public/LoginPage';
+import { ForgotPasswordPage } from '../pages/public/ForgotPasswordPage';
+import { ResetPasswordPage } from '../pages/public/ResetPasswordPage';
 import { NotFoundPage } from '../pages/public/NotFoundPage';
 import { RegisterPersonPage } from '../pages/public/RegisterPersonPage';
 import { RegisterCompanyPage } from '../pages/public/RegisterCompanyPage';
@@ -57,7 +59,10 @@ export function AppRoutes() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/registro/persona" element={<RegisterPersonPage />} />
         <Route path="/registro/empresa" element={<RegisterCompanyPage />} />
+        <Route path="/recuperar-contrasena" element={<ForgotPasswordPage />} />
       </Route>
+      {/* Fuera de GuestOnly: el enlace del correo debe abrir aunque haya una sesión iniciada */}
+      <Route path="/restablecer-contrasena" element={<ResetPasswordPage />} />
 
       <Route element={<RequireAuth roles={['PERSONA']} />}>
         <Route path="/persona" element={<AppLayout nav={PERSONA_NAV} />}>

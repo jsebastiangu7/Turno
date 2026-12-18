@@ -1,5 +1,7 @@
 import {
+  BadRequestException,
   ForbiddenException,
+  Logger,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -10,6 +12,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuditService } from '../audit/audit.service.js';
 import { PasswordService } from './password.service.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import type { RequestMeta } from '../common/decorators/request-meta.decorator.js';
 
 export interface IssuedTokens {
@@ -28,14 +31,24 @@ const ROTATION_GRACE_MS = 15_000;
 
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
 
+/** Vigencia del enlace de recuperación de contraseña. */
+const RESET_TTL_MS = 60 * 60_000;
+/** Máximo de correos de recuperación por cuenta en la ventana (evita usar Turnea para hacer spam). */
+const RESET_MAX_PER_WINDOW = 3;
+const RESET_WINDOW_MS = 15 * 60_000;
+const RESET_INVALID = 'El enlace no es válido o ya venció. Solicita uno nuevo.';
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger('Auth');
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
     private readonly passwords: PasswordService,
     private readonly audit: AuditService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   private get refreshTtlDays(): number {
@@ -241,6 +254,145 @@ export class AuthService {
       entityId: userId,
       meta,
     });
+  }
+
+  /**
+   * Envía un enlace de recuperación. Responde igual exista o no la cuenta, y el correo
+   * sale en segundo plano para que el tiempo de respuesta tampoco revele cuentas.
+   */
+  async requestPasswordReset(email: string, meta: RequestMeta) {
+    const user = await this.prisma.user.findUnique({ where: { email } });
+    if (!user || !user.isActive) {
+      await this.audit.log({
+        action: 'AUTH_PASSWORD_RESET_UNKNOWN',
+        entity: 'User',
+        entityId: user?.id,
+        metadata: { email },
+        meta,
+      });
+      return;
+    }
+    const recent = await this.prisma.passwordResetToken.count({
+      where: {
+        userId: user.id,
+        createdAt: { gt: new Date(Date.now() - RESET_WINDOW_MS) },
+      },
+    });
+    if (recent >= RESET_MAX_PER_WINDOW) {
+      await this.audit.log({
+        userId: user.id,
+        action: 'AUTH_PASSWORD_RESET_THROTTLED',
+        entity: 'User',
+        entityId: user.id,
+        meta,
+      });
+      return;
+    }
+
+    const token = randomBytes(32).toString('base64url');
+    await this.prisma.$transaction([
+      // Solo el último enlace sirve
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash: sha256(token),
+          expiresAt: new Date(Date.now() + RESET_TTL_MS),
+          ip: meta.ip,
+        },
+      }),
+    ]);
+    await this.audit.log({
+      userId: user.id,
+      action: 'AUTH_PASSWORD_RESET_REQUESTED',
+      entity: 'User',
+      entityId: user.id,
+      meta,
+    });
+
+    const web = (this.config.get<string>('WEB_URL') ?? '').replace(/\/$/, '');
+    const link = `${web}/restablecer-contrasena?token=${token}`;
+    this.notifications
+      .sendEmail({
+        to: user.email,
+        subject: 'Turnea · Restablece tu contraseña',
+        text: [
+          'Hola,',
+          '',
+          'Recibimos una solicitud para restablecer la contraseña de tu cuenta en Turnea.',
+          'Abre este enlace para crear una nueva (vence en 60 minutos y solo sirve una vez):',
+          '',
+          link,
+          '',
+          'Si no fuiste tú, ignora este correo: tu contraseña actual sigue funcionando.',
+          '',
+          'Equipo Turnea',
+        ].join('\n'),
+      })
+      .catch((e: Error) =>
+        this.logger.warn(`Correo de recuperación no enviado: ${e.message}`),
+      );
+  }
+
+  /** Cambia la contraseña con un enlace válido y cierra todas las sesiones abiertas. */
+  async resetPassword(token: string, next: string, meta: RequestMeta) {
+    const stored = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash: sha256(token) },
+      include: { user: true },
+    });
+    if (
+      !stored ||
+      stored.usedAt ||
+      stored.expiresAt < new Date() ||
+      !stored.user.isActive
+    ) {
+      throw new BadRequestException(RESET_INVALID);
+    }
+    const passwordHash = await this.passwords.hash(next);
+    await this.prisma.$transaction(async (tx) => {
+      // Consumo condicional: dos envíos simultáneos del mismo enlace, solo uno gana
+      const used = await tx.passwordResetToken.updateMany({
+        where: { id: stored.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+      if (used.count !== 1) throw new BadRequestException(RESET_INVALID);
+      await tx.user.update({
+        where: { id: stored.userId },
+        data: { passwordHash },
+      });
+      await tx.refreshToken.updateMany({
+        where: { userId: stored.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    });
+    await this.audit.log({
+      userId: stored.userId,
+      action: 'AUTH_PASSWORD_RESET',
+      entity: 'User',
+      entityId: stored.userId,
+      meta,
+    });
+    this.notifications
+      .sendEmail({
+        to: stored.user.email,
+        subject: 'Turnea · Tu contraseña cambió',
+        text: [
+          'Hola,',
+          '',
+          'La contraseña de tu cuenta en Turnea se acaba de cambiar y cerramos todas tus sesiones abiertas.',
+          'Si no fuiste tú, responde a este correo de inmediato.',
+          '',
+          'Equipo Turnea',
+        ].join('\n'),
+      })
+      .catch((e: Error) =>
+        this.logger.warn(
+          `Aviso de cambio de contraseña no enviado: ${e.message}`,
+        ),
+      );
   }
 
   async me(userId: string) {

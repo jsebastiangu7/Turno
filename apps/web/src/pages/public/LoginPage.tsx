@@ -63,6 +63,9 @@ export function LoginPage() {
           {...register('password')}
           error={errors.password?.message}
         />
+        <p className="small" style={{ marginTop: -4, textAlign: 'right' }}>
+          <Link to="/recuperar-contrasena">¿Olvidaste tu contraseña?</Link>
+        </p>
         <Button type="submit" block loading={isSubmitting}>
           Ingresar
         </Button>
