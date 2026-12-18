@@ -113,6 +113,20 @@ enum RatingDirection {
   PERSONA_A_EMPRESA
 }
 
+/// Cuenta de cobro: la persona firma → la empresa elige medio de pago y cierra → la persona confirma o reporta
+enum BillingStatus {
+  PENDIENTE_FIRMA
+  FIRMADA
+  PAGO_INFORMADO
+  PAGO_CONFIRMADO
+  PAGO_NO_RECIBIDO
+}
+
+enum PaymentMethod {
+  TRANSFERENCIA
+  EFECTIVO
+}
+
 enum CommentStatus {
   PENDIENTE_MODERACION
   APROBADO
@@ -477,6 +491,7 @@ model ShiftAssignment {
   person       PersonProfile @relation(fields: [personId], references: [id])
   counterOffer CounterOffer? @relation(fields: [counterOfferId], references: [id])
   ratings      Rating[]
+  billing      BillingStatement?
 
   // Una persona no puede ocupar dos veces el mismo turno
   @@unique([shiftId, personId])
@@ -523,6 +538,36 @@ model CounterOfferEvent {
 
   @@index([counterOfferId])
   @@map("counter_offer_events")
+}
+
+// ───────────────────────── Cierre de turno: cuenta de cobro ─────────────────────────
+// Se crea por cada persona que trabajó cuando la empresa confirma el fin del turno.
+// La persona la firma al abrir la notificación (la firma no se pide en el registro).
+
+model BillingStatement {
+  id                 String         @id @default(uuid()) @db.Uuid
+  /// Consecutivo visible en el documento
+  number             Int            @unique @default(autoincrement())
+  assignmentId       String         @unique @map("assignment_id") @db.Uuid
+  amount             Decimal        @db.Decimal(12, 2)
+  status             BillingStatus  @default(PENDIENTE_FIRMA)
+  signatureKey       String?        @map("signature_key")
+  documentKey        String?        @map("document_key")
+  signedAt           DateTime?      @map("signed_at")
+  paymentMethod      PaymentMethod? @map("payment_method")
+  paymentMethodAt    DateTime?      @map("payment_method_at")
+  /// La empresa cerró el resumen: se pide a la persona confirmar el pago
+  closedAt           DateTime?      @map("closed_at")
+  paymentConfirmedAt DateTime?      @map("payment_confirmed_at")
+  paymentDisputedAt  DateTime?      @map("payment_disputed_at")
+  disputeMessage     String?        @map("dispute_message")
+  createdAt          DateTime       @default(now()) @map("created_at")
+  updatedAt          DateTime       @updatedAt @map("updated_at")
+
+  assignment ShiftAssignment @relation(fields: [assignmentId], references: [id])
+
+  @@index([status])
+  @@map("billing_statements")
 }
 
 // ───────────────────────── Reputación (base para moderación) ─────────────────────────

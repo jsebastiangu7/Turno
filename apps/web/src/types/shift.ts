@@ -1,4 +1,5 @@
 import type { CatalogItem } from './domain';
+import type { BillingRef } from './billing';
 
 export type ShiftStatus =
   | 'BORRADOR'
@@ -77,6 +78,8 @@ export interface ShiftAssignmentRow {
   finishedBy: 'PERSONA' | 'EMPRESA' | null;
   checkInMeters: number | null;
   checkOutMeters: number | null;
+  finalAmount: number | null;
+  billing: BillingRef | null;
   person: CompanyPersonView & { phone: string | null; hasPhoto: boolean };
 }
 
@@ -183,6 +186,7 @@ export interface MyAssignment {
   checkInOpensAt: string;
   distanceKm: number | null;
   viaCounterOffer: boolean;
+  billing: BillingRef | null;
   shift: Shift;
   contact: { name: string; phone: string } | null;
 }

@@ -27,6 +27,12 @@ const MAP: Record<string, { label: string; tone: string }> = {
   RETIRADA: { label: 'Retirada', tone: '' },
   SIN_CUPO: { label: 'Sin cupo', tone: 'warning' },
   PENDIENTE_MODERACION: { label: 'Pendiente de moderación', tone: 'warning' },
+  // Cuentas de cobro
+  PENDIENTE_FIRMA: { label: 'Pendiente de firma', tone: 'warning' },
+  FIRMADA: { label: 'Firmada', tone: 'info' },
+  PAGO_INFORMADO: { label: 'Pago informado', tone: 'info' },
+  PAGO_CONFIRMADO: { label: 'Pago confirmado', tone: 'success' },
+  PAGO_NO_RECIBIDO: { label: 'Pago no recibido', tone: 'danger' },
   // Cuentas
   ACTIVA: { label: 'Activa', tone: 'success' },
   INACTIVA: { label: 'Inactiva', tone: 'danger' },

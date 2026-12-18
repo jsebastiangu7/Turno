@@ -63,7 +63,7 @@ export function CompanyShiftDetailPage() {
   const finish = useMutation({
     mutationFn: () => shiftsService.finish(id),
     onSuccess: (r) => {
-      toast(`Turno finalizado: ${r.finished} con salida registrada${r.noShows ? `, ${r.noShows} sin asistencia` : ''}.`, 'success');
+      toast(`Turno finalizado: ${r.finished} con salida registrada${r.noShows ? `, ${r.noShows} sin asistencia` : ''}. Pedimos a cada persona firmar su cuenta de cobro.`, 'success');
       setFinishOpen(false);
       refresh();
     },
@@ -79,6 +79,7 @@ export function CompanyShiftDetailPage() {
   const started = now >= new Date(s.startsAt).getTime();
   const checkInOpen = active && now >= new Date(s.checkInOpensAt).getTime();
   const pendingArrivals = confirmed.filter((a) => a.status === 'CONFIRMADA').length;
+  const hasBilling = confirmed.some((a) => a.billing);
   const allergies = confirmed.filter((a) => a.person.dietaryNotes);
   const showSizes = s.uniformItems.length > 0;
 
@@ -177,6 +178,7 @@ export function CompanyShiftDetailPage() {
                   <th>Valor pactado</th>
                   <th>Asistencia</th>
                   <th>Estado</th>
+                  {hasBilling && <th>Cuenta de cobro</th>}
                 </tr>
               </thead>
               <tbody>
@@ -218,6 +220,20 @@ export function CompanyShiftDetailPage() {
                     <td data-label="Estado">
                       <StatusBadge status={a.status} />
                     </td>
+                    {hasBilling && (
+                      <td data-label="Cuenta de cobro">
+                        {a.billing ? (
+                          <div className="stack" style={{ gap: 4, alignItems: 'flex-start' }}>
+                            <StatusBadge status={a.billing.status} />
+                            <Link to={`/empresa/cuentas/${a.billing.id}`} className={a.billing.status === 'FIRMADA' ? 'btn btn-sm' : 'btn btn-sm btn-secondary'}>
+                              {a.billing.status === 'FIRMADA' ? 'Elegir pago' : 'Ver'}
+                            </Link>
+                          </div>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -253,9 +269,10 @@ export function CompanyShiftDetailPage() {
 
       <Modal title="Finalizar turno" open={finishOpen} onClose={() => setFinishOpen(false)}>
         <p>
-          Quienes están en curso quedarán con salida registrada ahora.
+          ¿Confirmas que el turno terminó? Quienes están en curso quedarán con salida registrada ahora.
           {pendingArrivals > 0 && <strong> {pendingArrivals} persona(s) sin llegada registrada quedarán como "No asistió".</strong>}
         </p>
+        <p className="small muted">Le pediremos a cada persona que trabajó que firme su cuenta de cobro. Cuando la firme, elegirás cómo pagarle.</p>
         <Button onClick={() => finish.mutate()} loading={finish.isPending}>
           Sí, finalizar turno
         </Button>

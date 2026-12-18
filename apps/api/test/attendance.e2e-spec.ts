@@ -122,7 +122,7 @@ describe('Operación del turno: aviso previo, llegada, salida, dotación y alime
     expect(forCompany).toBe(1);
   });
 
-  it('llegada y salida: ventana de llegada, ubicación opcional, permisos y cierre automático', async () => {
+  it('llegada y salida: ventana de llegada, ubicación opcional, permisos; el turno solo se cierra cuando la empresa lo confirma', async () => {
     const far = await createShift();
     const p = await quickPerson();
     const farAssignment = await accept(far.id, p.token);
@@ -153,6 +153,9 @@ describe('Operación del turno: aviso previo, llegada, salida, dotación y alime
     expect(mine.body.find((a: { id: string }) => a.id === id).status).toBe('EN_CURSO');
 
     await http().post(`/api/assignments/${id}/check-out`).set(bearer(p.token)).send({}).expect(200);
+    // Aunque ya no quede nadie pendiente, la empresa debe confirmar el fin del turno
+    expect((await prisma.shift.findUniqueOrThrow({ where: { id: shift.id } })).status).toBe('EN_CURSO');
+    await http().post(`/api/shifts/${shift.id}/finish`).set(bearer(company.token)).expect(200);
     const closed = await prisma.shift.findUniqueOrThrow({ where: { id: shift.id } });
     expect(closed.status).toBe('FINALIZADO');
     expect(closed.finishedAt).not.toBeNull();

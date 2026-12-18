@@ -107,6 +107,7 @@ export interface Notification {
   type: string;
   title: string;
   body: string;
+  data?: { shiftId?: string; billingId?: string } | null;
   readAt: string | null;
   createdAt: string;
 }

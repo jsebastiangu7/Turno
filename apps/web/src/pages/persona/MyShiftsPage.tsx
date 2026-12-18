@@ -13,6 +13,7 @@ import { whenLabel } from "../../components/ShiftBits";
 import { formatMoney } from "../../utils/format";
 import { AttendanceBar } from "../../components/AttendanceBar";
 import { uniformLabel } from "../../utils/shiftExtras";
+import type { BillingRef } from "../../types/billing";
 
 type View = "proximos" | "historial" | "propuestas";
 
@@ -113,6 +114,7 @@ function Assignments({ view }: { view: "proximos" | "historial" }) {
               <span className="small">🍽 {a.shift.foodDetails}</span>
             )}
           </Link>
+          {a.billing && <BillingLink billing={a.billing} />}
           {view === "proximos" && (
             <AttendanceBar
               assignment={a}
@@ -125,6 +127,27 @@ function Assignments({ view }: { view: "proximos" | "historial" }) {
           )}
         </div>
       ))}
+    </div>
+  );
+}
+
+const BILLING_CTA: Record<BillingRef["status"], string> = {
+  PENDIENTE_FIRMA: "Firmar cuenta de cobro",
+  FIRMADA: "Ver cuenta de cobro",
+  PAGO_INFORMADO: "Confirmar pago",
+  PAGO_NO_RECIBIDO: "Ver cuenta de cobro",
+  PAGO_CONFIRMADO: "Ver cuenta de cobro",
+};
+
+/** Acceso a la cuenta de cobro del turno (firmar, confirmar pago, calificar). */
+function BillingLink({ billing }: { billing: BillingRef }) {
+  const urgent = billing.status === "PENDIENTE_FIRMA" || billing.status === "PAGO_INFORMADO";
+  return (
+    <div className="row-between" style={{ borderTop: "1px solid var(--line)", paddingTop: 8 }}>
+      <StatusBadge status={billing.status} />
+      <Link to={`/persona/cuentas/${billing.id}`} className={urgent ? "btn btn-sm" : "btn btn-sm btn-secondary"}>
+        {BILLING_CTA[billing.status]}
+      </Link>
     </div>
   );
 }
