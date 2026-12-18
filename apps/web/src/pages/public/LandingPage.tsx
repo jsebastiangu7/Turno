@@ -79,6 +79,24 @@ const PERSON_POINTS = [
   'Tu ubicación exacta nunca se muestra a la empresa.',
 ];
 
+const STUDENT_POINTS = [
+  {
+    icon: 'clock',
+    title: 'Tú manejas tu tiempo',
+    text: 'Aceptas solo los turnos que encajan con tu horario de clases: noches, fines de semana o vacaciones.',
+  },
+  {
+    icon: 'pin',
+    title: 'Cerca de donde estés',
+    text: 'Registra la ubicación de tu casa o de tu universidad y ve primero los turnos más cercanos.',
+  },
+  {
+    icon: 'star',
+    title: 'Experiencia para tu hoja de vida',
+    text: 'Eventos, servicio, logística: cada turno terminado queda en tu historial.',
+  },
+];
+
 const SECTORS = [
   'Eventos',
   'Activaciones de marca (BTL)',
@@ -108,6 +126,10 @@ const PLANS = [
 ];
 
 const FAQS = [
+  [
+    '¿Puedo usar Turnea si estoy estudiando?',
+    'Sí. Turnea es ideal para universitarios: tú decides qué turnos tomar según tu horario de clases. Solo necesitas ser mayor de edad.',
+  ],
   [
     '¿Turnea contrata a las personas?',
     'No. Turnea es un puente: no es empleador ni Empresa de Servicios Temporales. La relación y el pago son directos entre la empresa y la persona.',
@@ -191,6 +213,7 @@ export function LandingPage() {
             <a href="#como">Cómo funciona</a>
             <a href="#funciones">Funciones</a>
             <a href="#personas">Personas</a>
+            <a href="#universitarios">Universitarios</a>
             <a href="#precios">Precios</a>
             <a href="#preguntas">Preguntas</a>
           </nav>
@@ -272,7 +295,7 @@ export function LandingPage() {
             </article>
             <article className="lp-aud lp-aud-persona">
               <h3>Para ti que buscas trabajo</h3>
-              <p>Turnos por horas, cerca de tu casa, en los días que tú eliges.</p>
+              <p>Universitarios, personas entre empleos o quien quiera un ingreso extra: turnos por horas, en los días que tú eliges.</p>
               <ul className="lp-checks">
                 <li>Gratis, siempre.</li>
                 <li>Acepta o propone tu tarifa.</li>
@@ -383,7 +406,41 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="lp-section">
+      <section className="lp-section" id="universitarios">
+        <div className="container">
+          <div className="lp-student">
+            <div>
+              <span className="eyebrow">Para universitarios</span>
+              <h2>¿Estudias? Gana ingresos extra sin descuidar tus clases.</h2>
+              <p className="lead">
+                Turnea es ideal para estudiantes universitarios: tomas turnos por horas cuando tienes tiempo libre y dejas de lado los que
+                se cruzan con tus clases. Sin horarios fijos ni compromisos de meses.
+              </p>
+              <Link to="/registro/persona" className="btn btn-lg btn-persona">
+                Crear mi perfil de estudiante
+              </Link>
+              <p className="small muted" style={{ marginTop: 12 }}>
+                Debes ser mayor de edad. Registrarte es gratis.
+              </p>
+            </div>
+            <div className="lp-student-list">
+              {STUDENT_POINTS.map((p) => (
+                <article key={p.title} className="lp-card">
+                  <span className="lp-feature-ic lp-feature-ic-persona">
+                    <Icon name={p.icon} size={22} />
+                  </span>
+                  <div>
+                    <h3>{p.title}</h3>
+                    <p>{p.text}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="lp-section lp-soft">
         <div className="container center">
           <div className="lp-head center">
             <span className="eyebrow">Sectores</span>
@@ -398,7 +455,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      <section className="lp-section lp-soft">
+      <section className="lp-section">
         <div className="container center lp-coverage">
           <span className="lp-feature-ic">
             <Icon name="pin" size={22} />
