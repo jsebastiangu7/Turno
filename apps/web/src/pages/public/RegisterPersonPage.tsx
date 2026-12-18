@@ -120,7 +120,12 @@ export function RegisterPersonPage() {
       theme="persona"
       wide
       title="Turnos por horas, cerca de tu casa."
-      points={['Gratis, siempre.', 'Ves el pago y el horario antes de aceptar.', 'Tu ubicación exacta nunca se muestra.']}
+      points={[
+        'Gratis, siempre.',
+        'Ideal si estudias: tú eliges tus horarios.',
+        'Ves el pago y el horario antes de aceptar.',
+        'Tu ubicación exacta nunca se muestra.',
+      ]}
     >
       <div>
         <h1>Crea tu perfil</h1>
