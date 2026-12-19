@@ -148,6 +148,7 @@ model User {
   person        PersonProfile?
   company       Company?
   refreshTokens RefreshToken[]
+  passwordResetTokens PasswordResetToken[]
   documents     Document[]       @relation("DocumentOwner")
   uploads       Document[]       @relation("DocumentUploader")
   reviewedDocs  Document[]       @relation("DocumentReviewer")
@@ -157,6 +158,22 @@ model User {
 
   @@index([role, isActive])
   @@map("users")
+}
+
+/// Enlace de un solo uso para restablecer la contraseña (se guarda solo el hash).
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  ip        String?
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("password_reset_tokens")
 }
 
 model RefreshToken {

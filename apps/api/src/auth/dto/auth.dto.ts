@@ -36,3 +36,22 @@ export class ChangePasswordDto {
   @Matches(PASSWORD_RULE, { message: PASSWORD_MESSAGE })
   newPassword: string;
 }
+
+export class ForgotPasswordDto {
+  @ApiProperty({ example: 'persona@correo.com' })
+  @Transform(({ value }) =>
+    typeof value === 'string' ? value.trim().toLowerCase() : value,
+  )
+  @IsEmail({}, { message: 'Correo inválido' })
+  @MaxLength(254)
+  email: string;
+}
+
+export class ResetPasswordDto {
+  @ApiProperty() @IsString() @MinLength(20) @MaxLength(200) token: string;
+
+  @ApiProperty()
+  @IsString()
+  @Matches(PASSWORD_RULE, { message: PASSWORD_MESSAGE })
+  newPassword: string;
+}

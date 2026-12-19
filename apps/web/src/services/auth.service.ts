@@ -25,4 +25,7 @@ export const authService = {
   },
   changePassword: (currentPassword: string, newPassword: string) =>
     api('/auth/change-password', { method: 'POST', body: { currentPassword, newPassword } }),
+  forgotPassword: (email: string) => api('/auth/forgot-password', { method: 'POST', body: { email } }),
+  resetPassword: (token: string, newPassword: string) =>
+    api('/auth/reset-password', { method: 'POST', body: { token, newPassword } }),
 };
