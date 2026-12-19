@@ -51,6 +51,8 @@ class EnvironmentVariables {
   @IsOptional() @IsString() SMTP_PASSWORD?: string;
   @IsOptional() @IsString() SMTP_FROM?: string;
   @IsOptional() @IsString() WEB_URL?: string;
+  /** Dirección pública de la API (ej. https://api.tudominio.co), solo para el diagnóstico de cookies. */
+  @IsOptional() @IsString() API_PUBLIC_URL?: string;
 }
 
 export function validateEnv(config: Record<string, unknown>) {

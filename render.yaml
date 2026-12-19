@@ -29,7 +29,9 @@ services:
         sync: false
       - key: COOKIE_SAMESITE # none mientras web y API usen *.onrender.com (cookie Partitioned); lax con dominio propio compartido
         value: none
-      - key: WEB_URL
+      - key: WEB_URL # origen de la web, sin ruta: https://app.turnea.co (enlaces de los correos)
+        sync: false
+      - key: API_PUBLIC_URL # https://api.turnea.co, solo para el diagnóstico de cookies al arrancar
         sync: false
       - key: STORAGE_DRIVER
         value: s3
@@ -43,7 +45,7 @@ services:
         sync: false
       - key: STORAGE_BUCKET
         value: turno-documentos
-      - key: SMTP_HOST
+      - key: SMTP_HOST # smtp.resend.com (ver docs/infraestructura.md)
         sync: false
       - key: SMTP_PORT
         value: '587'

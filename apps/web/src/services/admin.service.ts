@@ -74,7 +74,17 @@ export interface ModerationItem {
   rating: { score: string; direction: string };
 }
 
+export interface DiagnosticCheck {
+  key: string;
+  level: 'ok' | 'warn' | 'error';
+  message: string;
+}
+
 export const adminService = {
+  diagnostics: () => api<{ apiUrl: string; checks: DiagnosticCheck[] }>('/admin/diagnostics'),
+  testEmail: () => api<{ ok: boolean; to: string; ms?: number; error?: string }>('/admin/diagnostics/email', { method: 'POST' }),
+  testStorage: () =>
+    api<{ ok: boolean; driver: string; steps: { name: string; ok: boolean; ms: number; detail?: string }[] }>('/admin/diagnostics/storage', { method: 'POST' }),
   stats: () =>
     api<{
       persons: number;
