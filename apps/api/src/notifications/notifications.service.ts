@@ -30,25 +30,31 @@ export interface NotificationChannel {
 class EmailChannel implements NotificationChannel {
   readonly name = 'email';
   private readonly logger = new Logger('Email');
-  private readonly transport?: Transporter;
+  readonly transport?: Transporter;
 
   constructor(private readonly config: ConfigService) {
     const host = config.get<string>('SMTP_HOST');
     if (host) {
+      const port = Number(config.get('SMTP_PORT') ?? 587);
       this.transport = nodemailer.createTransport({
         host,
-        port: Number(config.get('SMTP_PORT') ?? 587),
-        secure: Number(config.get('SMTP_PORT')) === 465,
+        port,
+        secure: port === 465 || port === 2465, // SMTPS; 587/2587 usan STARTTLS
+        requireTLS: port !== 465 && port !== 2465, // nunca enviar credenciales sin cifrar
         auth: {
           user: config.get<string>('SMTP_USER'),
           pass: config.get<string>('SMTP_PASSWORD'),
         },
+        // Sin límites, un SMTP caído deja colgada la petición del usuario hasta 2 minutos
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
       });
     }
   }
 
   async send(to: { email: string }, n: NotificationInput) {
-    const web = this.config.get<string>('WEB_URL') ?? '';
+    const web = (this.config.get<string>('WEB_URL') ?? '').replace(/\/$/, '');
     await this.sendRaw({ to: to.email, subject: `Turnea · ${n.title}`, text: `${n.body}\n\n${web}` });
   }
 
@@ -87,6 +93,16 @@ export class NotificationsService {
   /** Envía un correo directo; lanza error si el servidor SMTP lo rechaza. */
   sendEmail(m: EmailMessage) {
     return this.emailChannel.sendRaw(m);
+  }
+
+  get emailConfigured() {
+    return !!this.emailChannel.transport;
+  }
+
+  /** Conecta y se autentica con el servidor SMTP sin enviar nada. Lanza error con la causa. */
+  async verifyEmail(): Promise<void> {
+    if (!this.emailChannel.transport) throw new Error('SMTP_HOST no está definida');
+    await this.emailChannel.transport.verify();
   }
 
   async notify(input: NotificationInput): Promise<void> {

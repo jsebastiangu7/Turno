@@ -7,6 +7,30 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { randomUUID } from 'node:crypto';
+
+export interface StorageTestStep {
+  name: string;
+  ok: boolean;
+  ms: number;
+  detail?: string;
+}
+
+/** Traduce los errores típicos de R2/S3 a algo accionable, sin exponer secretos. */
+export function describeStorageError(e: unknown): string {
+  const err = e as { name?: string; Code?: string; message?: string; $metadata?: { httpStatusCode?: number } };
+  const code = err.Code ?? err.name ?? '';
+  const status = err.$metadata?.httpStatusCode;
+  const hints: Record<string, string> = {
+    NoSuchBucket: 'El bucket no existe. Revisa STORAGE_BUCKET.',
+    InvalidAccessKeyId: 'La llave de acceso no es válida. Revisa STORAGE_ACCESS_KEY.',
+    SignatureDoesNotMatch: 'La llave secreta no coincide. Revisa STORAGE_SECRET_KEY.',
+    AccessDenied: 'El token no tiene permiso sobre el bucket. En R2 debe ser "Object Read & Write" sobre turno-documentos.',
+  };
+  if (hints[code]) return `${code}: ${hints[code]}`;
+  if (/ENOTFOUND|EAI_AGAIN/.test(err.message ?? '')) return 'No se encontró el servidor. Revisa STORAGE_ENDPOINT (https://<ACCOUNT_ID>.r2.cloudflarestorage.com).';
+  return `${code || 'Error'}${status ? ` (HTTP ${status})` : ''}: ${err.message ?? String(e)}`;
+}
 
 /**
  * Almacenamiento de objetos compatible con S3 (MinIO en desarrollo, Cloudflare R2 en producción).
@@ -79,6 +103,52 @@ export class StorageService {
       }),
       { expiresIn: expiresInSeconds },
     );
+  }
+
+  get driverName() {
+    return this.driver;
+  }
+
+  /**
+   * Prueba real de punta a punta: sube un archivo pequeño, lo descarga con una URL firmada
+   * (igual que un administrador al revisar un documento), compara el contenido y lo borra.
+   */
+  async selfTest(): Promise<StorageTestStep[]> {
+    const steps: StorageTestStep[] = [];
+    const key = `diagnostico/${Date.now()}-${randomUUID()}.txt`;
+    const body = Buffer.from(`Prueba de almacenamiento de Turnea ${new Date().toISOString()}`);
+    const step = async (name: string, fn: () => Promise<string | void>) => {
+      const t = Date.now();
+      try {
+        const detail = await fn();
+        steps.push({ name, ok: true, ms: Date.now() - t, detail: detail || undefined });
+        return true;
+      } catch (e) {
+        steps.push({ name, ok: false, ms: Date.now() - t, detail: describeStorageError(e) });
+        return false;
+      }
+    };
+
+    if (!(await step('Subir archivo de prueba', () => this.put(key, body, 'text/plain')))) return steps;
+    let url = '';
+    const signed = await step('Generar URL firmada', async () => {
+      url = await this.signedUrl(key, 'prueba.txt', 60);
+    });
+    if (signed) {
+      await step('Descargar con la URL firmada', async () => {
+        if (this.driver === 'memory') {
+          if (!this.memory.get(key)?.body.equals(body)) throw new Error('El contenido no coincide');
+          return 'memoria';
+        }
+        const res = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const got = Buffer.from(await res.arrayBuffer());
+        if (!got.equals(body)) throw new Error('El contenido descargado no coincide con el subido');
+        return `${got.length} bytes`;
+      });
+    }
+    await step('Borrar archivo de prueba', () => this.delete(key));
+    return steps;
   }
 
   async delete(key: string): Promise<void> {

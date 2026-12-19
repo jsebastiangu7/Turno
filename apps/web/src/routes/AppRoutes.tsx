@@ -27,6 +27,7 @@ import { AdminDocumentsPage } from '../pages/admin/AdminDocumentsPage';
 import { AdminModerationPage } from '../pages/admin/AdminModerationPage';
 import { AdminSettingsPage } from '../pages/admin/AdminSettingsPage';
 import { AdminAuditPage } from '../pages/admin/AdminAuditPage';
+import { AdminDiagnosticsPage } from '../pages/admin/AdminDiagnosticsPage';
 
 const PERSONA_NAV: NavItem[] = [
   { to: '/persona', label: 'Turnos', icon: 'search', end: true },
@@ -49,6 +50,7 @@ const ADMIN_NAV: NavItem[] = [
   { to: '/admin/moderacion', label: 'Moderación', icon: 'chat' },
   { to: '/admin/configuracion', label: 'Ajustes', icon: 'settings' },
   { to: '/admin/auditoria', label: 'Auditoría', icon: 'shield' },
+  { to: '/admin/diagnostico', label: 'Diagnóstico', icon: 'bolt' },
 ];
 
 export function AppRoutes() {
@@ -100,6 +102,7 @@ export function AppRoutes() {
           <Route path="moderacion" element={<AdminModerationPage />} />
           <Route path="configuracion" element={<AdminSettingsPage />} />
           <Route path="auditoria" element={<AdminAuditPage />} />
+          <Route path="diagnostico" element={<AdminDiagnosticsPage />} />
           <Route path="notificaciones" element={<NotificationsPage />} />
         </Route>
       </Route>
