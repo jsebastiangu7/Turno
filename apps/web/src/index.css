@@ -15,6 +15,7 @@
   --ink-2: #3b4658;
   --muted: #6b7686;
   --line: #e3e8ef;
+  --field-line: #cfd7e2;
   --surface: #f6f8fb;
   --surface-2: #eef2f7;
 
@@ -31,6 +32,8 @@
   --brand: var(--action);
   --brand-contrast: #ffffff;
   --brand-soft: #e8f1fe;
+  /* Marca legible como texto sobre --brand-soft o --bg */
+  --brand-ink: var(--brand);
 
   --radius: 18px;
   --radius-sm: 12px;
@@ -47,15 +50,18 @@
 
 [data-theme='empresa'] {
   --brand: var(--empresa);
+  --brand-ink: var(--brand);
   --brand-soft: #e6eef6;
 }
 [data-theme='persona'] {
   --brand: var(--persona);
   --brand-contrast: #1d1100;
   --brand-soft: #fff1df;
+  --brand-ink: #9a5300;
 }
 [data-theme='admin'] {
   --brand: #0e1726;
+  --brand-ink: var(--brand);
   --brand-soft: #e9edf3;
 }
 
@@ -235,7 +241,7 @@ a:hover {
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgb(255 255 255 / 92%);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
   backdrop-filter: saturate(1.4) blur(10px);
   color: var(--ink);
   height: var(--header-h);
@@ -287,7 +293,7 @@ a:hover {
 .nav a:hover {
   color: var(--ink);
   text-decoration: none;
-  background: #fff;
+  background: var(--bg);
 }
 .nav a.active {
   color: var(--brand-contrast);
@@ -312,18 +318,15 @@ a:hover {
   flex: none;
   border-radius: 50%;
   background: var(--brand-soft);
-  color: var(--brand);
+  color: var(--brand-ink);
   font-size: 0.8rem;
   font-weight: 800;
-}
-[data-theme='persona'] .avatar {
-  color: #9a5300;
 }
 .header-btn {
   display: inline-grid;
   place-items: center;
   position: relative;
-  background: #fff;
+  background: var(--bg);
   color: var(--ink-2);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -340,6 +343,7 @@ a:hover {
   background: var(--surface);
 }
 .header-icon {
+  flex: none;
   width: 38px;
   padding: 0;
 }
@@ -383,7 +387,7 @@ a:hover {
   right: 0;
   z-index: 20;
   display: flex;
-  background: rgb(255 255 255 / 96%);
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
   backdrop-filter: blur(10px);
   border-top: 1px solid var(--line);
   padding: 6px 6px env(safe-area-inset-bottom);
@@ -406,11 +410,8 @@ a:hover {
   text-decoration: none;
 }
 .bottom-nav a.active {
-  color: var(--brand);
+  color: var(--brand-ink);
   background: var(--brand-soft);
-}
-[data-theme='persona'] .bottom-nav a.active {
-  color: #9a5300;
 }
 .bottom-nav svg {
   width: 22px;
@@ -476,6 +477,12 @@ a:hover {
   --btn-bg: #fff;
   --btn-border: #fff;
 }
+.page-head .btn-ghost {
+  --btn-fg: var(--brand-contrast);
+}
+.page-head .btn-ghost:hover {
+  --btn-bg: rgb(255 255 255 / 15%);
+}
 [data-theme='persona'] .page-head .btn:not(.btn-secondary) {
   --btn-bg: var(--empresa);
   --btn-border: var(--empresa);
@@ -517,7 +524,7 @@ a:hover {
   cursor: not-allowed;
 }
 .btn-secondary {
-  --btn-bg: #fff;
+  --btn-bg: var(--bg);
   --btn-fg: var(--action);
   --btn-border: var(--line);
 }
@@ -599,10 +606,7 @@ a:hover {
 }
 .badge-brand {
   background: var(--brand-soft);
-  color: var(--brand);
-}
-[data-theme='persona'] .badge-brand {
-  color: #9a5300;
+  color: var(--brand-ink);
 }
 
 .alert {
@@ -655,8 +659,8 @@ a:hover {
   min-height: 44px;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  border: 1px solid #cfd7e2;
-  background: #fff;
+  border: 1px solid var(--field-line);
+  background: var(--bg);
   color: var(--ink);
   font: inherit;
   font-size: 16px; /* evita zoom en iOS */
@@ -702,7 +706,7 @@ a:hover {
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #fff;
+  background: var(--bg);
   font: inherit;
   font-size: 0.875rem;
   font-weight: 600;
@@ -717,7 +721,7 @@ a:hover {
 
 /* Tablas responsive: en móvil cada fila se vuelve tarjeta */
 .table-wrap {
-  background: #fff;
+  background: var(--bg);
   box-shadow: var(--shadow);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -797,7 +801,7 @@ a:hover {
   padding: 48px 0;
 }
 .empty {
-  background: #fff;
+  background: var(--bg);
   text-align: center;
   padding: 40px 16px;
   border: 1px dashed var(--line);
@@ -819,7 +823,7 @@ a:hover {
   justify-content: center;
 }
 .modal {
-  background: #fff;
+  background: var(--bg);
   width: 100%;
   max-width: 520px;
   max-height: 92vh;
@@ -933,6 +937,15 @@ a:hover {
 .btn-persona:hover {
   --btn-bg: #e07d00;
   --btn-fg: #1d1100;
+}
+.btn-persona-soft {
+  --btn-bg: #fff1df;
+  --btn-fg: #9a5300;
+  --btn-border: #f8c98a;
+}
+.btn-persona-soft:hover {
+  --btn-bg: #ffe3bf;
+  --btn-fg: #7d4300;
 }
 .btn-dark {
   --btn-bg: var(--empresa);
@@ -1056,6 +1069,7 @@ a:hover {
   border-bottom: 1px solid var(--line);
 }
 .lp-nav .container {
+  max-width: 1240px;
   height: 68px;
   display: flex;
   align-items: center;
@@ -1063,31 +1077,54 @@ a:hover {
 }
 .lp-nav nav {
   display: none;
+  align-items: center;
   gap: 22px;
   margin-left: 18px;
 }
-.lp-nav nav a,
-.lp-link {
+.lp-nav .container > a {
+  display: flex;
+}
+.lp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lp-nav nav a {
+  white-space: nowrap;
   color: var(--ink-2);
   font-weight: 600;
   font-size: 0.93rem;
 }
-.lp-nav nav a:hover,
-.lp-link:hover {
+.lp-nav nav a:hover {
   color: var(--action);
   text-decoration: none;
+}
+@media (max-width: 420px) {
+  .lp-nav .container {
+    gap: 4px;
+  }
+  .lp-nav .logo {
+    gap: 6px;
+  }
+  .lp-nav-actions {
+    gap: 6px;
+  }
+  .lp-nav-actions .btn {
+    padding: 6px 9px;
+  }
 }
 .lp-hide-sm {
   display: none;
 }
-@media (min-width: 980px) {
+/* Por debajo de este ancho el menú y los tres botones no caben en una línea */
+@media (min-width: 1180px) {
   .lp-nav nav {
     display: flex;
   }
 }
 @media (min-width: 640px) {
   .lp-hide-sm {
-    display: inline;
+    display: inline-flex;
   }
 }
 .lp-hero {
@@ -1791,7 +1828,7 @@ a:hover {
   background-position: 100% 0;
   box-shadow: 0 8px 20px rgb(7 109 242 / 22%);
 }
-.btn:not(.btn-secondary, .btn-ghost, .btn-danger, .btn-success, .btn-light) {
+.btn:not(.btn-secondary, .btn-persona-soft, .btn-ghost, .btn-danger, .btn-success, .btn-light) {
   --btn-grad: var(--grad-action);
   border-color: transparent;
 }
@@ -2049,6 +2086,7 @@ button.star:hover {
   font-size: 1.6rem;
   font-weight: 800;
   color: var(--brand);
+}
 
 /* Landing: universitarios */
 .lp-student {
@@ -2100,4 +2138,291 @@ button.star:hover {
 }
 .lp section[id] {
   scroll-margin-top: 80px;
+}
+
+/* ───────── Paneles de Empresa y Persona ───────── */
+
+/* Indicadores: fila centrada, con el mismo ancho del listado */
+.stats-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+.stats-row .stat-card {
+  flex: 1 1 150px;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.stats-row .stat-card::before {
+  left: 50%;
+  top: 0;
+  bottom: auto;
+  width: 56px;
+  height: 4px;
+  border-radius: 0 0 4px 4px;
+  transform: translateX(-50%);
+}
+.stats-row .card-accent {
+  border-top: 1px solid transparent;
+}
+.page-status {
+  margin-top: 10px;
+}
+
+/* Celulares angostos: la cabecera lleva un botón más (tema) y debe caber completa */
+@media (max-width: 420px) {
+  .app-header .container {
+    gap: 8px;
+  }
+  .app-header .brand {
+    gap: 6px;
+  }
+  .app-header .brand .logo {
+    gap: 6px;
+  }
+  .app-header .logo-name {
+    font-size: 1.15rem;
+  }
+  .app-header .brand-tag {
+    padding: 3px 7px;
+    font-size: 0.62rem;
+  }
+  .app-header .header-btn:not(.header-icon) {
+    padding: 6px 11px;
+  }
+}
+
+/* Listado de turnos: tarjetas centradas o filas */
+.shift-list {
+  --per-row: 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+@media (min-width: 640px) {
+  .shift-list {
+    --per-row: 2;
+  }
+}
+@media (min-width: 980px) {
+  .shift-list {
+    --per-row: 3;
+  }
+}
+.shift-item {
+  flex: 0 0 calc((100% - 16px * (var(--per-row) - 1)) / var(--per-row));
+  min-width: 0;
+}
+.shift-item,
+.shift-link {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.shift-link,
+.shift-link:hover {
+  color: inherit;
+  text-decoration: none;
+}
+.shift-item.shift-link,
+.shift-item:has(> .shift-link) {
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.shift-item.shift-link:hover,
+.shift-item:has(> .shift-link:hover) {
+  border-color: color-mix(in srgb, var(--action) 45%, var(--line));
+}
+.shift-head,
+.shift-info,
+.shift-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shift-head {
+  align-items: flex-start;
+}
+.shift-head h3 {
+  margin: 0;
+}
+.shift-info,
+.shift-side {
+  font-size: 0.875rem;
+}
+.shift-side > .badge {
+  align-self: flex-start;
+}
+.shift-side:empty {
+  display: none;
+}
+.shift-tags {
+  flex-flow: row wrap;
+}
+.shift-list[data-view='lista'] {
+  gap: 10px;
+}
+.shift-list[data-view='lista'] .shift-item {
+  flex-basis: 100%;
+  padding: 14px 18px;
+}
+.shift-list[data-view='lista'] .shift-item,
+.shift-list[data-view='lista'] .shift-link,
+.shift-list[data-view='lista'] .shift-info {
+  gap: 6px;
+}
+@media (max-width: 759px) {
+  /* En celular la lista es compacta: título, estado y lo esencial en una o dos líneas */
+  .shift-list[data-view='lista'] :is(.slots-bar, .shift-tags, .shift-head > .muted, .shift-info > .muted) {
+    display: none;
+  }
+  .shift-list[data-view='lista'] .shift-info {
+    flex-flow: row wrap;
+    gap: 2px 12px;
+    font-size: 0.8rem;
+  }
+}
+@media (min-width: 760px) {
+  .shift-list[data-view='lista'] .shift-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 24px;
+  }
+}
+
+.view-toggle {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.view-toggle button[aria-pressed='true'] {
+  background: var(--brand-soft);
+  color: var(--brand-ink);
+}
+
+/* Marca de agua: el logo gigante, fijo detrás del contenido */
+.app-shell {
+  isolation: isolate;
+}
+.watermark {
+  position: fixed;
+  inset: var(--header-h) 0 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.watermark .logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.12;
+  mask-image: linear-gradient(150deg, #000 35%, rgb(0 0 0 / 45%) 100%);
+}
+.watermark svg {
+  width: 112vh;
+  height: 112vh;
+}
+@media (max-aspect-ratio: 1/1) {
+  .watermark svg {
+    width: 128vw;
+    height: 128vw;
+  }
+}
+
+/* ───────── Tema oscuro (solo paneles de Empresa y Persona) ───────── */
+[data-mode='dark'] {
+  --bg: #131c2b;
+  --app-bg: #0b1220;
+  --ink: #eef3fa;
+  --ink-2: #c3cede;
+  --muted: #93a1b5;
+  --line: #26334a;
+  --field-line: #37475f;
+  --surface: #182335;
+  --surface-2: #24314a;
+  --action: #5aadff;
+  --action-hover: #83c2ff;
+  --success: #5fd39a;
+  --success-bg: #12352a;
+  --warning: #f5bd5c;
+  --warning-bg: #3a2c12;
+  --danger: #ff8f8f;
+  --danger-bg: #41202a;
+  --info-bg: #16304f;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 8px 24px rgb(0 0 0 / 25%);
+  color-scheme: dark;
+}
+[data-mode='dark'] [data-theme='empresa'] {
+  --brand: #5aadff;
+  --brand-soft: #16304f;
+  --brand-ink: #9bcfff;
+}
+[data-mode='dark'] [data-theme='persona'] {
+  --brand-soft: #3d2a10;
+  --brand-ink: #ffbe6b;
+}
+[data-mode='dark'] body {
+  background: var(--app-bg);
+}
+[data-mode='dark'] .logo-accent {
+  color: #ffa62e;
+}
+/* Fondos de color con texto blanco: conservan el tono intenso del tema claro */
+[data-mode='dark'] .btn-danger,
+[data-mode='dark'] .toast-error,
+[data-mode='dark'] .header-count {
+  --btn-bg: #c62828;
+  background-color: #c62828;
+}
+[data-mode='dark'] .btn-success,
+[data-mode='dark'] .toast-success {
+  --btn-bg: #13804b;
+  background-color: #13804b;
+}
+[data-mode='dark'] .toast:not(.toast-error, .toast-success) {
+  background: #2a3a55;
+}
+[data-mode='dark'] .page-head .btn-secondary {
+  --btn-bg: #fff;
+  --btn-fg: #076df2;
+  --btn-border: #fff;
+}
+[data-mode='dark'] .page-head .badge {
+  background: rgb(11 18 32 / 85%);
+}
+[data-mode='dark'] .modal-backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+/* La firma se guarda en tinta oscura: el lienzo sigue siendo papel blanco */
+[data-mode='dark'] .signature-pad {
+  --ink-2: #3b4658;
+  --line: #cfd7e2;
+}
+[data-mode='dark'] .watermark .logo {
+  opacity: 0.18;
 }

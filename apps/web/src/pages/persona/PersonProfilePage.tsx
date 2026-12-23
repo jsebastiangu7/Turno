@@ -111,7 +111,7 @@ export function PersonProfilePage() {
         <div className="card stack">
           <h2>Foto</h2>
           <div className="row">
-            <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'var(--brand-soft)', overflow: 'hidden', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 28, color: '#9a5300' }}>
+            <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'var(--brand-soft)', overflow: 'hidden', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 28, color: 'var(--brand-ink)' }}>
               {photo.data?.url ? <img src={photo.data.url} alt="Foto de perfil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : `${p.firstName[0]}${p.lastName[0]}`}
             </div>
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => e.target.files?.[0] && upPhoto.mutate(e.target.files[0])} />

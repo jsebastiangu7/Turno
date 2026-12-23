@@ -1,7 +1,6 @@
 import { Link } from 'react-router';
 import type { FeedShift, Shift, SkillMatch } from '../types/shift';
 import { formatDate, formatDistance, formatMoney, formatTime, hoursBetween } from '../utils/format';
-import { StatusBadge } from './ui';
 
 /** Barra de cupos: confirmados sobre requeridos. */
 export function SlotsBar({ filled, required }: { filled: number; required: number }) {
@@ -31,33 +30,32 @@ export function whenLabel(s: Pick<Shift, 'startsAt' | 'endsAt'>) {
 /** Tarjeta del feed de la persona: distancia, fecha, horario, sector, valor, cupos y requisitos. */
 export function ShiftCard({ shift, to }: { shift: FeedShift; to: string }) {
   return (
-    <Link to={to} className="card stack shift-card" style={{ gap: 8, color: 'inherit', textDecoration: 'none' }}>
-      <div className="row-between" style={{ alignItems: 'flex-start' }}>
-        <div>
-          <h3 style={{ margin: 0 }}>{shift.title}</h3>
-          <span className="small muted">
-            {shift.company.tradeName}
-            {shift.company.ratingCount > 0 && ` · ★ ${shift.company.ratingAvg.toFixed(1)}`}
-          </span>
-        </div>
-        <strong style={{ whiteSpace: 'nowrap' }}>{formatMoney(shift.amount)}</strong>
-      </div>
-      <div className="small">📍 {formatDistance(shift.distanceKm)} · {shift.city}{shift.outsideMaxRadius ? ' · fuera de tu zona' : ''}</div>
-      <div className="small">🕒 {whenLabel(shift)}</div>
-      <div className="row" style={{ gap: 6 }}>
-        <span className="badge">{shift.sector.name}</span>
-        <span className="badge badge-info">
-          {shift.availableSlots} {shift.availableSlots === 1 ? 'cupo' : 'cupos'}
+    <Link to={to} className="card shift-item shift-link">
+      <div className="shift-head">
+        <h3>{shift.title}</h3>
+        <span className={`badge ${shift.availableSlots > 0 ? 'badge-info' : 'badge-success'}`}>
+          {shift.availableSlots === 0 ? 'Cupo completo' : `${shift.availableSlots} ${shift.availableSlots === 1 ? 'cupo disponible' : 'cupos disponibles'}`}
         </span>
-        {shift.paymentType === 'NEGOCIABLE' && <span className="badge badge-warning">Negociable</span>}
-        {shift.pendingCounterOffer && <StatusBadge status="PENDIENTE" />}
+        <span className="small muted">
+          {shift.company.tradeName}
+          {shift.company.ratingCount > 0 && ` · ★ ${shift.company.ratingAvg.toFixed(1)}`}
+        </span>
+      </div>
+      <div className="shift-info">
+        <span>📍 {formatDistance(shift.distanceKm)} · {shift.city}{shift.outsideMaxRadius ? ' · fuera de tu zona' : ''}</span>
+        <span>🕒 {whenLabel(shift)}</span>
+        <span>💵 {payLabel(shift)}</span>
+        {shift.requirements.length > 0 && <span className="muted">Requisitos: {shift.requirements.join(' · ')}</span>}
+      </div>
+      <div className="shift-side shift-tags">
+        <span className="badge">{shift.sector.name}</span>
+        {shift.pendingCounterOffer && <span className="badge badge-warning">Propuesta pendiente</span>}
         {shift.missingSkills.length > 0 && (
           <span className="badge badge-warning">
             Tienes {shift.requiredSkills.length - shift.missingSkills.length}/{shift.requiredSkills.length} habilidades
           </span>
         )}
       </div>
-      {shift.requirements.length > 0 && <div className="small muted">Requisitos: {shift.requirements.join(' · ')}</div>}
     </Link>
   );
 }

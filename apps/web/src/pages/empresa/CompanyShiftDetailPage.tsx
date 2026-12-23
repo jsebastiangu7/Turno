@@ -90,10 +90,10 @@ export function CompanyShiftDetailPage() {
       </Link>
       <PageHead
         title={s.title}
+        status={<StatusBadge status={s.status} />}
         subtitle={`${s.sector.name} · ${whenLabel(s)}`}
         actions={
           <>
-            <StatusBadge status={s.status} />
             {s.status === 'BORRADOR' && (
               <Button size="sm" onClick={() => publish.mutate()} loading={publish.isPending}>
                 Publicar
