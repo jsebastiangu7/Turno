@@ -938,6 +938,15 @@ a:hover {
   --btn-bg: #e07d00;
   --btn-fg: #1d1100;
 }
+.btn-persona-soft {
+  --btn-bg: #fff1df;
+  --btn-fg: #9a5300;
+  --btn-border: #f8c98a;
+}
+.btn-persona-soft:hover {
+  --btn-bg: #ffe3bf;
+  --btn-fg: #7d4300;
+}
 .btn-dark {
   --btn-bg: var(--empresa);
 }
@@ -1060,6 +1069,7 @@ a:hover {
   border-bottom: 1px solid var(--line);
 }
 .lp-nav .container {
+  max-width: 1240px;
   height: 68px;
   display: flex;
   align-items: center;
@@ -1067,31 +1077,54 @@ a:hover {
 }
 .lp-nav nav {
   display: none;
+  align-items: center;
   gap: 22px;
   margin-left: 18px;
 }
-.lp-nav nav a,
-.lp-link {
+.lp-nav .container > a {
+  display: flex;
+}
+.lp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lp-nav nav a {
+  white-space: nowrap;
   color: var(--ink-2);
   font-weight: 600;
   font-size: 0.93rem;
 }
-.lp-nav nav a:hover,
-.lp-link:hover {
+.lp-nav nav a:hover {
   color: var(--action);
   text-decoration: none;
+}
+@media (max-width: 420px) {
+  .lp-nav .container {
+    gap: 4px;
+  }
+  .lp-nav .logo {
+    gap: 6px;
+  }
+  .lp-nav-actions {
+    gap: 6px;
+  }
+  .lp-nav-actions .btn {
+    padding: 6px 9px;
+  }
 }
 .lp-hide-sm {
   display: none;
 }
-@media (min-width: 980px) {
+/* Por debajo de este ancho el menú y los tres botones no caben en una línea */
+@media (min-width: 1180px) {
   .lp-nav nav {
     display: flex;
   }
 }
 @media (min-width: 640px) {
   .lp-hide-sm {
-    display: inline;
+    display: inline-flex;
   }
 }
 .lp-hero {
@@ -1795,7 +1828,7 @@ a:hover {
   background-position: 100% 0;
   box-shadow: 0 8px 20px rgb(7 109 242 / 22%);
 }
-.btn:not(.btn-secondary, .btn-ghost, .btn-danger, .btn-success, .btn-light) {
+.btn:not(.btn-secondary, .btn-persona-soft, .btn-ghost, .btn-danger, .btn-success, .btn-light) {
   --btn-grad: var(--grad-action);
   border-color: transparent;
 }

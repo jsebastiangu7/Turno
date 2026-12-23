@@ -218,15 +218,17 @@ export function LandingPage() {
             <a href="#preguntas">Preguntas</a>
           </nav>
           <span className="header-spacer" />
-          <Link to="/login" className="lp-link">
-            Ingresar
-          </Link>
-          <Link to="/registro/persona" className="lp-link lp-hide-sm">
-            Busco turnos
-          </Link>
-          <Link to="/registro/empresa" className="btn btn-sm">
-            Publicar gratis
-          </Link>
+          <div className="lp-nav-actions">
+            <Link to="/login" className="btn btn-sm btn-secondary">
+              Ingresar
+            </Link>
+            <Link to="/registro/persona" className="btn btn-sm btn-persona-soft lp-hide-sm">
+              Busco turnos
+            </Link>
+            <Link to="/registro/empresa" className="btn btn-sm">
+              Publicar gratis
+            </Link>
+          </div>
         </div>
       </header>
 
