@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { EmptyState, ErrorState, Loading, PageHead, StatusBadge } from '../../components/ui';
 import { ValidationBanner } from '../../components/ValidationBanner';
 import { Pagination } from '../../components/Pagination';
+import { ShiftList, ViewToggle, useListView } from '../../components/ShiftList';
 import { SlotsBar, payLabel, whenLabel } from '../../components/ShiftBits';
 
 const VIEWS = [
@@ -19,6 +20,7 @@ export function CompanyDashboardPage() {
   const { user } = useAuth();
   const [view, setView] = useState('activos');
   const [page, setPage] = useState(1);
+  const [listView, setListView] = useListView();
   const q = useQuery({ queryKey: ['my-shifts', view, page], queryFn: () => shiftsService.mine(view, page) });
   const validated = user?.company?.validationStatus === 'VALIDADO';
 
@@ -37,7 +39,7 @@ export function CompanyDashboardPage() {
       {!validated && <p className="small muted">Mientras validamos tu empresa puedes preparar turnos como borrador.</p>}
 
       {q.data && (
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' }}>
+        <div className="stats-row">
           <Stat label="Turnos activos" value={q.data.summary.activeShifts} />
           <Stat label="Personal requerido" value={q.data.summary.requiredSlots} />
           <Stat label="Confirmados" value={q.data.summary.filledSlots} />
@@ -46,22 +48,25 @@ export function CompanyDashboardPage() {
         </div>
       )}
 
-      <div className="chips" role="tablist" aria-label="Filtrar turnos">
-        {VIEWS.map((v) => (
-          <button
-            key={v.value}
-            role="tab"
-            className="chip"
-            aria-pressed={view === v.value}
-            aria-selected={view === v.value}
-            onClick={() => {
-              setView(v.value);
-              setPage(1);
-            }}
-          >
-            {v.label}
-          </button>
-        ))}
+      <div className="row-between">
+        <div className="chips" role="tablist" aria-label="Filtrar turnos">
+          {VIEWS.map((v) => (
+            <button
+              key={v.value}
+              role="tab"
+              className="chip"
+              aria-pressed={view === v.value}
+              aria-selected={view === v.value}
+              onClick={() => {
+                setView(v.value);
+                setPage(1);
+              }}
+            >
+              {v.label}
+            </button>
+          ))}
+        </div>
+        <ViewToggle view={listView} onChange={setListView} />
       </div>
 
       {q.isLoading && <Loading />}
@@ -81,21 +86,25 @@ export function CompanyDashboardPage() {
         </EmptyState>
       )}
       {q.data && q.data.items.length > 0 && (
-        <div className="grid">
+        <ShiftList view={listView}>
           {q.data.items.map((s) => (
-            <Link key={s.id} to={`/empresa/turnos/${s.id}`} className="card stack" style={{ gap: 10, color: 'inherit', textDecoration: 'none' }}>
-              <div className="row-between" style={{ alignItems: 'flex-start' }}>
-                <h3 style={{ margin: 0 }}>{s.title}</h3>
+            <Link key={s.id} to={`/empresa/turnos/${s.id}`} className="card shift-item shift-link">
+              <div className="shift-head">
+                <h3>{s.title}</h3>
                 <StatusBadge status={s.status} />
               </div>
-              <span className="small">🕒 {whenLabel(s)}</span>
-              <span className="small">📍 {s.locationName ? `${s.locationName} · ` : ''}{s.city}</span>
-              <span className="small">💵 {payLabel(s)}</span>
-              <SlotsBar filled={s.filledSlots} required={s.requiredSlots} />
-              {s.pendingCounterOffers > 0 && <span className="badge badge-warning">{s.pendingCounterOffers} contraoferta(s) por responder</span>}
+              <div className="shift-info">
+                <span>🕒 {whenLabel(s)}</span>
+                <span>📍 {s.locationName ? `${s.locationName} · ` : ''}{s.city}</span>
+                <span>💵 {payLabel(s)}</span>
+              </div>
+              <div className="shift-side">
+                <SlotsBar filled={s.filledSlots} required={s.requiredSlots} />
+                {s.pendingCounterOffers > 0 && <span className="badge badge-warning">{s.pendingCounterOffers} contraoferta(s) por responder</span>}
+              </div>
             </Link>
           ))}
-        </div>
+        </ShiftList>
       )}
       {q.data && <Pagination page={q.data.page} pageSize={q.data.pageSize} total={q.data.total} onPage={setPage} />}
     </div>

@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { notificationsService } from '../services/notifications.service';
 import { useAuth } from '../contexts/AuthContext';
+import { useColorMode } from '../contexts/ColorModeContext';
 import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import { PageEyebrowContext } from '../components/ui';
@@ -22,6 +23,7 @@ export interface NavItem {
  */
 export function AppLayout({ nav }: { nav: NavItem[] }) {
   const { user, logout, reload } = useAuth();
+  const { mode, toggle } = useColorMode();
   const navigate = useNavigate();
   const notif = useQuery({
     queryKey: ['notifications-count'],
@@ -40,6 +42,8 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
   }, [unread, reload]);
   if (!user) return null;
   const theme = ROLE_THEME[user.role];
+  // Tema oscuro y marca de agua son de los paneles de Empresa y Persona
+  const isMember = user.role !== 'ADMINISTRADOR';
   const name = user.person ? user.person.firstName : user.company ? user.company.tradeName : user.email;
 
   const initials = name
@@ -50,6 +54,11 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
 
   return (
     <div data-theme={theme} className="app-shell">
+      {isMember && (
+        <div className="watermark" aria-hidden="true">
+          <Logo showName={false} />
+        </div>
+      )}
       <header className="app-header">
         <div className="container">
           <Link to={homeFor(user.role)} className="brand" aria-label={`Turnea, inicio de ${ROLE_LABEL[user.role]}`}>
@@ -68,6 +77,17 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
             <Icon name="bell" size={18} />
             {!!notif.data?.unreadCount && <span className="header-count">{notif.data.unreadCount}</span>}
           </Link>
+          {isMember && (
+            <button
+              type="button"
+              className="header-btn header-icon"
+              onClick={toggle}
+              aria-label={mode === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}
+              title={mode === 'dark' ? 'Tema claro' : 'Tema oscuro'}
+            >
+              <Icon name={mode === 'dark' ? 'sun' : 'moon'} size={18} />
+            </button>
+          )}
           <span className="header-user" title={name}>
             <span className="avatar" aria-hidden="true">
               {initials}

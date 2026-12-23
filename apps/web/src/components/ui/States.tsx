@@ -36,11 +36,14 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 
 export function PageHead({
   title,
+  status,
   subtitle,
   actions,
   eyebrow,
 }: {
   title: string;
+  /** Estado del turno: siempre va justo debajo del título. */
+  status?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
   eyebrow?: string;
@@ -52,6 +55,7 @@ export function PageHead({
       <div>
         {label && <span className="page-eyebrow">{label}</span>}
         <h1>{title}</h1>
+        {status && <div className="page-status">{status}</div>}
         {subtitle && <p>{subtitle}</p>}
       </div>
       {actions && <div className="row">{actions}</div>}

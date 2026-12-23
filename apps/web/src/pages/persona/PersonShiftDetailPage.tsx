@@ -18,7 +18,7 @@ export function PersonShiftDetailPage() {
       <Link to="/persona" className="small">
         ← Volver
       </Link>
-      <PageHead title={s.title} subtitle={`${s.company.tradeName}${s.company.ratingCount ? ` · ★ ${s.company.ratingAvg.toFixed(1)} (${s.company.ratingCount})` : ''}`} actions={<StatusBadge status={s.status} />} />
+      <PageHead title={s.title} subtitle={`${s.company.tradeName}${s.company.ratingCount ? ` · ★ ${s.company.ratingAvg.toFixed(1)} (${s.company.ratingCount})` : ''}`} status={<StatusBadge status={s.status} />} />
       <div className="grid-2">
         <section className="card stack">
           <div>🕒 {whenLabel(s)}</div>

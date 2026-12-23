@@ -8,30 +8,35 @@ import { useDebounced } from '../../hooks/useDebounced';
 import { EmptyState, ErrorState, Loading, PageHead, Select } from '../../components/ui';
 import { ValidationBanner } from '../../components/ValidationBanner';
 import { Pagination } from '../../components/Pagination';
+import { ShiftList, ViewToggle, useListView, type ListView } from '../../components/ShiftList';
 import { ShiftCard } from '../../components/ShiftBits';
 
 /** Inicio de la persona: "Turnos disponibles cerca de ti" y búsqueda con filtros. */
 export function PersonFeedPage() {
   const { user } = useAuth();
   const [mode, setMode] = useState<'cerca' | 'buscar'>('cerca');
+  const [view, setView] = useListView();
   return (
     <div className="stack">
       <PageHead title={`Hola, ${user?.person?.firstName ?? ''}`} subtitle="Porque trabajo sí hay." />
       <ValidationBanner status={user?.person?.validationStatus} docsPath="/persona/documentos" />
-      <div className="chips" role="tablist">
-        <button role="tab" className="chip" aria-pressed={mode === 'cerca'} aria-selected={mode === 'cerca'} onClick={() => setMode('cerca')}>
-          Cerca de ti
-        </button>
-        <button role="tab" className="chip" aria-pressed={mode === 'buscar'} aria-selected={mode === 'buscar'} onClick={() => setMode('buscar')}>
-          Buscar y filtrar
-        </button>
+      <div className="row-between">
+        <div className="chips" role="tablist">
+          <button role="tab" className="chip" aria-pressed={mode === 'cerca'} aria-selected={mode === 'cerca'} onClick={() => setMode('cerca')}>
+            Cerca de ti
+          </button>
+          <button role="tab" className="chip" aria-pressed={mode === 'buscar'} aria-selected={mode === 'buscar'} onClick={() => setMode('buscar')}>
+            Buscar y filtrar
+          </button>
+        </div>
+        <ViewToggle view={view} onChange={setView} />
       </div>
-      {mode === 'cerca' ? <Nearby /> : <Search />}
+      {mode === 'cerca' ? <Nearby view={view} /> : <Search view={view} />}
     </div>
   );
 }
 
-function Nearby() {
+function Nearby({ view }: { view: ListView }) {
   const q = useQuery({ queryKey: ['nearby'], queryFn: shiftsService.nearby });
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
@@ -49,17 +54,17 @@ function Nearby() {
           Te avisaremos cuando se publiquen turnos. Mantén tu <Link to="/persona/perfil">perfil y ubicación</Link> al día para aparecer primero.
         </EmptyState>
       ) : (
-        <div className="grid">
+        <ShiftList view={view}>
           {items.map((s) => (
             <ShiftCard key={s.id} shift={s} to={`/persona/turnos/${s.id}`} />
           ))}
-        </div>
+        </ShiftList>
       )}
     </div>
   );
 }
 
-function Search() {
+function Search({ view }: { view: ListView }) {
   const sectors = useQuery({ queryKey: ['sectors'], queryFn: catalogService.sectors });
   const [f, setF] = useState<SearchParams>({ sort: 'ranking', page: 1 });
   const [text, setText] = useState('');
@@ -105,11 +110,11 @@ function Search() {
       {q.error && <ErrorState error={q.error} onRetry={() => q.refetch()} />}
       {q.data && q.data.items.length === 0 && <EmptyState title="Sin resultados">Prueba con otros filtros.</EmptyState>}
       {q.data && q.data.items.length > 0 && (
-        <div className="grid">
+        <ShiftList view={view}>
           {q.data.items.map((s) => (
             <ShiftCard key={s.id} shift={s} to={`/persona/turnos/${s.id}`} />
           ))}
-        </div>
+        </ShiftList>
       )}
       {q.data && <Pagination page={q.data.page} pageSize={q.data.pageSize} total={q.data.total} onPage={(page) => setF((p) => ({ ...p, page }))} />}
     </div>

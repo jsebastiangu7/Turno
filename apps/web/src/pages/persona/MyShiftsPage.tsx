@@ -10,6 +10,12 @@ import {
   StatusBadge,
 } from "../../components/ui";
 import { whenLabel } from "../../components/ShiftBits";
+import {
+  ShiftList,
+  ViewToggle,
+  useListView,
+  type ListView,
+} from "../../components/ShiftList";
 import { formatMoney } from "../../utils/format";
 import { AttendanceBar } from "../../components/AttendanceBar";
 import { uniformLabel } from "../../utils/shiftExtras";
@@ -20,35 +26,49 @@ type View = "proximos" | "historial" | "propuestas";
 /** Mis turnos: confirmados próximos, historial y propuestas (contraofertas). */
 export function MyShiftsPage() {
   const [view, setView] = useState<View>("proximos");
+  const [listView, setListView] = useListView();
   return (
     <div className="stack">
       <PageHead title="Mis turnos" />
-      <div className="chips" role="tablist">
-        {(
-          [
-            ["proximos", "Próximos"],
-            ["propuestas", "Mis propuestas"],
-            ["historial", "Historial"],
-          ] as [View, string][]
-        ).map(([v, l]) => (
-          <button
-            key={v}
-            role="tab"
-            className="chip"
-            aria-pressed={view === v}
-            aria-selected={view === v}
-            onClick={() => setView(v)}
-          >
-            {l}
-          </button>
-        ))}
+      <div className="row-between">
+        <div className="chips" role="tablist">
+          {(
+            [
+              ["proximos", "Próximos"],
+              ["propuestas", "Mis propuestas"],
+              ["historial", "Historial"],
+            ] as [View, string][]
+          ).map(([v, l]) => (
+            <button
+              key={v}
+              role="tab"
+              className="chip"
+              aria-pressed={view === v}
+              aria-selected={view === v}
+              onClick={() => setView(v)}
+            >
+              {l}
+            </button>
+          ))}
+        </div>
+        <ViewToggle view={listView} onChange={setListView} />
       </div>
-      {view === "propuestas" ? <Offers /> : <Assignments view={view} />}
+      {view === "propuestas" ? (
+        <Offers listView={listView} />
+      ) : (
+        <Assignments view={view} listView={listView} />
+      )}
     </div>
   );
 }
 
-function Assignments({ view }: { view: "proximos" | "historial" }) {
+function Assignments({
+  view,
+  listView,
+}: {
+  view: "proximos" | "historial";
+  listView: ListView;
+}) {
   const qc = useQueryClient();
   // En "próximos" se refresca cada minuto para que el aviso de inicio aparezca a tiempo
   const q = useQuery({
@@ -75,44 +95,44 @@ function Assignments({ view }: { view: "proximos" | "historial" }) {
       />
     );
   return (
-    <div className="grid">
+    <ShiftList view={listView}>
       {q.data.map((a) => (
-        <div key={a.id} className="card stack" style={{ gap: 6 }}>
-          <Link
-            to={`/persona/turnos/${a.shift.id}`}
-            className="stack"
-            style={{ gap: 6, color: "inherit", textDecoration: "none" }}
-          >
-            <div className="row-between" style={{ alignItems: "flex-start" }}>
-              <h3 style={{ margin: 0 }}>{a.shift.title}</h3>
+        <div key={a.id} className="card shift-item">
+          <Link to={`/persona/turnos/${a.shift.id}`} className="shift-link">
+            <div className="shift-head">
+              <h3>{a.shift.title}</h3>
               <StatusBadge status={a.status} />
+              <span className="small muted">{a.shift.company.tradeName}</span>
             </div>
-            <span className="small muted">{a.shift.company.tradeName}</span>
-            <span className="small">🕒 {whenLabel(a.shift)}</span>
-            {a.shift.address && (
-              <span className="small">
-                📍 {a.shift.locationName ? `${a.shift.locationName} · ` : ""}
-                {a.shift.address}, {a.shift.city}
+            <div className="shift-info">
+              <span>🕒 {whenLabel(a.shift)}</span>
+              {a.shift.address && (
+                <span>
+                  📍 {a.shift.locationName ? `${a.shift.locationName} · ` : ""}
+                  {a.shift.address}, {a.shift.city}
+                </span>
+              )}
+              <span>
+                💵 {formatMoney(a.agreedAmount)}
+                {a.viaCounterOffer ? " (contraoferta aceptada)" : ""}
               </span>
-            )}
-            <span className="small">
-              💵 {formatMoney(a.agreedAmount)}
-              {a.viaCounterOffer ? " (contraoferta aceptada)" : ""}
-            </span>
-            {a.contact && (
-              <span className="small">
-                ☎ {a.contact.name}: {a.contact.phone}
-              </span>
-            )}
-            {a.shift.uniformItems.length > 0 && (
-              <span className="small">
-                👕 Dotación: {uniformLabel(a.shift.uniformItems)}
-                {a.shift.uniformReturnable ? " (devolutiva)" : ""}
-              </span>
-            )}
-            {a.shift.foodDetails && (
-              <span className="small">🍽 {a.shift.foodDetails}</span>
-            )}
+            </div>
+            <div className="shift-side">
+              {a.contact && (
+                <span>
+                  ☎ {a.contact.name}: {a.contact.phone}
+                </span>
+              )}
+              {a.shift.uniformItems.length > 0 && (
+                <span>
+                  👕 Dotación: {uniformLabel(a.shift.uniformItems)}
+                  {a.shift.uniformReturnable ? " (devolutiva)" : ""}
+                </span>
+              )}
+              {a.shift.foodDetails && (
+                <span>🍽 {a.shift.foodDetails}</span>
+              )}
+            </div>
           </Link>
           {a.billing && <BillingLink billing={a.billing} />}
           {view === "proximos" && (
@@ -127,7 +147,7 @@ function Assignments({ view }: { view: "proximos" | "historial" }) {
           )}
         </div>
       ))}
-    </div>
+    </ShiftList>
   );
 }
 
@@ -152,7 +172,7 @@ function BillingLink({ billing }: { billing: BillingRef }) {
   );
 }
 
-function Offers() {
+function Offers({ listView }: { listView: ListView }) {
   const q = useQuery({
     queryKey: ["my-offers"],
     queryFn: shiftsService.myOffers,
@@ -167,26 +187,29 @@ function Offers() {
       </EmptyState>
     );
   return (
-    <div className="grid">
+    <ShiftList view={listView}>
       {q.data.map((o) => (
         <Link
           key={o.id}
           to={`/persona/turnos/${o.shift.id}`}
-          className="card stack"
-          style={{ gap: 6, color: "inherit", textDecoration: "none" }}
+          className="card shift-item shift-link"
         >
-          <div className="row-between" style={{ alignItems: "flex-start" }}>
-            <h3 style={{ margin: 0 }}>{o.shift.title}</h3>
+          <div className="shift-head">
+            <h3>{o.shift.title}</h3>
             <StatusBadge status={o.status} />
+            <span className="small muted">{o.shift.company.tradeName}</span>
           </div>
-          <span className="small muted">{o.shift.company.tradeName}</span>
-          <span className="small">🕒 {whenLabel(o.shift)}</span>
-          <span className="small">
-            Propusiste {formatMoney(o.proposedAmount)} · publicado{" "}
-            {formatMoney(o.originalAmount)}
-          </span>
+          <div className="shift-info">
+            <span>🕒 {whenLabel(o.shift)}</span>
+          </div>
+          <div className="shift-side">
+            <span>
+              Propusiste {formatMoney(o.proposedAmount)} · publicado{" "}
+              {formatMoney(o.originalAmount)}
+            </span>
+          </div>
         </Link>
       ))}
-    </div>
+    </ShiftList>
   );
 }
