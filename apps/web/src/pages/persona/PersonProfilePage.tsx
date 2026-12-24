@@ -7,6 +7,7 @@ import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button, ErrorState, Input, Loading, PageHead, StatusBadge, Textarea } from '../../components/ui';
 import { ChipSelect, DAYS, SLOTS, TagInput } from '../../components/TagInput';
+import { FormSection, ProfileFacts } from '../../components/ProfileBits';
 import { LocationPicker } from '../../components/LocationPicker';
 import type { Availability, LatLng } from '../../types/domain';
 import { formatDateTime } from '../../utils/format';
@@ -106,72 +107,89 @@ export function PersonProfilePage() {
 
   return (
     <div className="stack">
-      <PageHead title={`${p.firstName} ${p.lastName}`} subtitle={user?.email} actions={<StatusBadge status={p.validationStatus} />} />
-      <div className="grid-2">
-        <div className="card stack">
-          <h2>Foto</h2>
-          <div className="row">
-            <div style={{ width: 88, height: 88, borderRadius: '50%', background: 'var(--brand-soft)', overflow: 'hidden', display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 28, color: 'var(--brand-ink)' }}>
-              {photo.data?.url ? <img src={photo.data.url} alt="Foto de perfil" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : `${p.firstName[0]}${p.lastName[0]}`}
-            </div>
-            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => e.target.files?.[0] && upPhoto.mutate(e.target.files[0])} />
+      <PageHead
+        media={
+          <span className="profile-photo">
+            {photo.data?.url ? <img src={photo.data.url} alt="Foto de perfil" /> : `${p.firstName[0]}${p.lastName[0]}`}
+          </span>
+        }
+        title={`${p.firstName} ${p.lastName}`}
+        status={<StatusBadge status={p.validationStatus} />}
+        subtitle={user?.email}
+        actions={
+          <>
+            <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Elegir foto" hidden onChange={(e) => e.target.files?.[0] && upPhoto.mutate(e.target.files[0])} />
             <Button variant="secondary" size="sm" onClick={() => fileRef.current?.click()} loading={upPhoto.isPending}>
               {p.hasPhoto ? 'Cambiar foto' : 'Subir foto'}
             </Button>
+          </>
+        }
+      />
+      <ProfileFacts
+        facts={[
+          { icon: 'star', label: p.ratingCount === 1 ? '1 calificación' : `${p.ratingCount} calificaciones`, value: Number(p.ratingAvg).toFixed(1) },
+          { icon: 'id', label: 'Documento', value: `${p.documentType} ${p.documentNumber}` },
+          { icon: 'pin', label: 'Ciudad', value: p.city },
+        ]}
+      />
+      <form className="card form-sections" onSubmit={handleSubmit((f) => save.mutate(f))}>
+        <FormSection title="Perfil laboral y contacto">
+          <div className="grid-2">
+            <Input label="Celular" {...register('phone')} />
+            <Input label="Ciudad" {...register('city')} />
+            <Input label="Dirección o referencia" {...register('address')} />
+            <Input label="Ocupación" {...register('occupation')} />
           </div>
-          <div className="small muted">
-            Documento: {p.documentType} {p.documentNumber} · Calificación: {Number(p.ratingAvg).toFixed(1)} ({p.ratingCount})
+          <Textarea label="Experiencia" {...register('experience')} />
+          <Controller name="skills" control={control} render={({ field }) => <TagInput label="Habilidades" value={field.value ?? []} onChange={field.onChange} />} />
+          <Controller name="sectorIds" control={control} render={({ field }) => <ChipSelect label="Sectores de interés" options={(sectors.data ?? []).map((s) => ({ value: s.id, label: s.name }))} value={field.value ?? []} onChange={field.onChange} />} />
+        </FormSection>
+        <FormSection title="Disponibilidad">
+          <Controller name="days" control={control} render={({ field }) => <ChipSelect label="Días disponibles" options={DAYS} value={field.value ?? []} onChange={field.onChange} />} />
+          <Controller name="slots" control={control} render={({ field }) => <ChipSelect label="Franjas" options={SLOTS} value={field.value ?? []} onChange={field.onChange} />} />
+        </FormSection>
+        <FormSection
+          title="Tallas y medidas"
+          text="Para turnos con dotación (uniforme). Solo las ven las empresas de los turnos que tomes y que entreguen dotación."
+        >
+          <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 140px), 1fr))' }}>
+            <Input label="Camiseta / camisa" placeholder="Ej. M" maxLength={10} {...register('sizes.camisa')} />
+            <Input label="Pantalón" placeholder="Ej. 32" maxLength={10} {...register('sizes.pantalon')} />
+            <Input label="Zapatos / botas" placeholder="Ej. 40" maxLength={10} {...register('sizes.calzado')} />
+            <Input label="Gorra" placeholder="Ej. Única" maxLength={10} {...register('sizes.gorra')} />
+            <Input label="Chaleco / chaqueta" placeholder="Ej. L" maxLength={10} {...register('sizes.chaleco')} />
+            <Input label="Estatura (cm)" type="number" min={100} max={230} placeholder="Ej. 170" {...register('sizes.estaturaCm')} />
           </div>
-        </div>
-        <div className="card stack">
-          <h2>Ubicación de referencia</h2>
-          <p className="small muted">{p.locationUpdatedAt ? `Actualizada el ${formatDateTime(p.locationUpdatedAt)}.` : 'Sin ubicación.'} Solo se usa para calcular distancias; nadie ve tu ubicación exacta.</p>
-          <LocationPicker label="Nueva ubicación" value={loc} onChange={setLoc} />
-          <Button disabled={!loc} loading={saveLoc.isPending} onClick={() => loc && saveLoc.mutate(loc)}>
-            Guardar ubicación
-          </Button>
-        </div>
-      </div>
-      <form className="card stack" onSubmit={handleSubmit((f) => save.mutate(f))}>
-        <h2>Perfil laboral y contacto</h2>
-        <div className="grid-2">
-          <Input label="Celular" {...register('phone')} />
-          <Input label="Ciudad" {...register('city')} />
-          <Input label="Dirección o referencia" {...register('address')} />
-          <Input label="Ocupación" {...register('occupation')} />
-        </div>
-        <Textarea label="Experiencia" {...register('experience')} />
-        <Controller name="skills" control={control} render={({ field }) => <TagInput label="Habilidades" value={field.value ?? []} onChange={field.onChange} />} />
-        <Controller name="sectorIds" control={control} render={({ field }) => <ChipSelect label="Sectores de interés" options={(sectors.data ?? []).map((s) => ({ value: s.id, label: s.name }))} value={field.value ?? []} onChange={field.onChange} />} />
-        <Controller name="days" control={control} render={({ field }) => <ChipSelect label="Días disponibles" options={DAYS} value={field.value ?? []} onChange={field.onChange} />} />
-        <Controller name="slots" control={control} render={({ field }) => <ChipSelect label="Franjas" options={SLOTS} value={field.value ?? []} onChange={field.onChange} />} />
-
-        <h2>Tallas y medidas</h2>
-        <p className="small muted">Para turnos con dotación (uniforme). Solo las ven las empresas de los turnos que tomes y que entreguen dotación.</p>
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 140px), 1fr))' }}>
-          <Input label="Camiseta / camisa" placeholder="Ej. M" maxLength={10} {...register('sizes.camisa')} />
-          <Input label="Pantalón" placeholder="Ej. 32" maxLength={10} {...register('sizes.pantalon')} />
-          <Input label="Zapatos / botas" placeholder="Ej. 40" maxLength={10} {...register('sizes.calzado')} />
-          <Input label="Gorra" placeholder="Ej. Única" maxLength={10} {...register('sizes.gorra')} />
-          <Input label="Chaleco / chaqueta" placeholder="Ej. L" maxLength={10} {...register('sizes.chaleco')} />
-          <Input label="Estatura (cm)" type="number" min={100} max={230} placeholder="Ej. 170" {...register('sizes.estaturaCm')} />
-        </div>
-
-        <h2>Alimentación</h2>
-        <Textarea
-          label="Alergias o restricciones alimentarias (opcional)"
-          rows={2}
-          maxLength={300}
-          placeholder="Ej. Alergia al maní · vegetariana"
-          hint="Dato de salud: solo lo ven las empresas de turnos con alimentación en los que participes."
-          {...register('dietaryNotes')}
-        />
-        <div>
+        </FormSection>
+        <FormSection title="Alimentación">
+          <Textarea
+            label="Alergias o restricciones alimentarias (opcional)"
+            rows={2}
+            maxLength={300}
+            placeholder="Ej. Alergia al maní · vegetariana"
+            hint="Dato de salud: solo lo ven las empresas de turnos con alimentación en los que participes."
+            {...register('dietaryNotes')}
+          />
+        </FormSection>
+        <div className="form-actions">
           <Button type="submit" loading={save.isPending}>
             Guardar cambios
           </Button>
         </div>
       </form>
+      <section className="card form-sections">
+        <FormSection
+          title="Ubicación de referencia"
+          text={`${p.locationUpdatedAt ? `Actualizada el ${formatDateTime(p.locationUpdatedAt)}.` : 'Sin ubicación.'} Solo se usa para calcular distancias; nadie ve tu ubicación exacta.`}
+        >
+          <LocationPicker label="Nueva ubicación" value={loc} onChange={setLoc} />
+          <div>
+            <Button disabled={!loc} loading={saveLoc.isPending} onClick={() => loc && saveLoc.mutate(loc)}>
+              Guardar ubicación
+            </Button>
+          </div>
+        </FormSection>
+      </section>
     </div>
   );
 }

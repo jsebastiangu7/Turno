@@ -1,6 +1,33 @@
+import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { FeedShift, Shift, SkillMatch } from '../types/shift';
-import { formatDate, formatDistance, formatMoney, formatTime, hoursBetween } from '../utils/format';
+import { Icon } from './Icon';
+import { dateParts, formatDate, formatDistance, formatMoney, formatTime, hoursBetween } from '../utils/format';
+
+/** Dato del turno con su ícono: horario, lugar, pago… */
+export function Info({ icon, children }: { icon: string; children: ReactNode }) {
+  return (
+    <span className="info">
+      <Icon name={icon} size={18} />
+      <span>{children}</span>
+    </span>
+  );
+}
+
+/** Hoja de calendario con el día del turno. La fecha completa va en el horario, por eso es decorativa. */
+export function DateTile({ iso }: { iso: string }) {
+  const { weekday, day, month } = dateParts(iso);
+  return (
+    <span className="date-tile" aria-hidden="true">
+      <small>{weekday}</small>
+      <b>{day}</b>
+      <small>{month}</small>
+    </span>
+  );
+}
+
+/** Hasta este número cada cupo se dibuja como un segmento; con más, es una barra continua. */
+const MAX_SEGMENTS = 16;
 
 /** Barra de cupos: confirmados sobre requeridos. */
 export function SlotsBar({ filled, required }: { filled: number; required: number }) {
@@ -8,7 +35,11 @@ export function SlotsBar({ filled, required }: { filled: number; required: numbe
   return (
     <div className="stack" style={{ gap: 4 }}>
       <div className="slots-bar" role="progressbar" aria-valuemin={0} aria-valuemax={required} aria-valuenow={filled} aria-label="Cupos confirmados">
-        <span style={{ width: `${pct}%` }} />
+        {required <= MAX_SEGMENTS ? (
+          Array.from({ length: required }, (_, i) => <i key={i} className={i < filled ? 'on' : ''} style={{ '--i': i } as CSSProperties} />)
+        ) : (
+          <span style={{ width: `${pct}%` }} />
+        )}
       </div>
       <span className="small muted">
         {filled} de {required} confirmados · {Math.max(required - filled, 0)} disponibles
@@ -32,6 +63,7 @@ export function ShiftCard({ shift, to }: { shift: FeedShift; to: string }) {
   return (
     <Link to={to} className="card shift-item shift-link">
       <div className="shift-head">
+        <DateTile iso={shift.startsAt} />
         <h3>{shift.title}</h3>
         <span className={`badge ${shift.availableSlots > 0 ? 'badge-info' : 'badge-success'}`}>
           {shift.availableSlots === 0 ? 'Cupo completo' : `${shift.availableSlots} ${shift.availableSlots === 1 ? 'cupo disponible' : 'cupos disponibles'}`}
@@ -42,9 +74,9 @@ export function ShiftCard({ shift, to }: { shift: FeedShift; to: string }) {
         </span>
       </div>
       <div className="shift-info">
-        <span>📍 {formatDistance(shift.distanceKm)} · {shift.city}{shift.outsideMaxRadius ? ' · fuera de tu zona' : ''}</span>
-        <span>🕒 {whenLabel(shift)}</span>
-        <span>💵 {payLabel(shift)}</span>
+        <Info icon="pin">{formatDistance(shift.distanceKm)} · {shift.city}{shift.outsideMaxRadius ? ' · fuera de tu zona' : ''}</Info>
+        <Info icon="clock">{whenLabel(shift)}</Info>
+        <Info icon="cash">{payLabel(shift)}</Info>
         {shift.requirements.length > 0 && <span className="muted">Requisitos: {shift.requirements.join(' · ')}</span>}
       </div>
       <div className="shift-side shift-tags">

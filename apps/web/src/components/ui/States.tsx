@@ -36,13 +36,16 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
 
 export function PageHead({
   title,
+  media,
   status,
   subtitle,
   actions,
   eyebrow,
 }: {
   title: string;
-  /** Estado del turno: siempre va justo debajo del título. */
+  /** Foto o iniciales, a la izquierda del título. */
+  media?: ReactNode;
+  /** Estado del turno o del perfil: siempre va justo debajo del título. */
   status?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
@@ -52,7 +55,8 @@ export function PageHead({
   const label = eyebrow ?? fromLayout;
   return (
     <div className="page-head row-between">
-      <div>
+      {media}
+      <div className="page-head-text">
         {label && <span className="page-eyebrow">{label}</span>}
         <h1>{title}</h1>
         {status && <div className="page-status">{status}</div>}

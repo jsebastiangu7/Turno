@@ -9,7 +9,7 @@ import {
   PageHead,
   StatusBadge,
 } from "../../components/ui";
-import { whenLabel } from "../../components/ShiftBits";
+import { DateTile, Info, whenLabel } from "../../components/ShiftBits";
 import {
   ShiftList,
   ViewToggle,
@@ -100,37 +100,38 @@ function Assignments({
         <div key={a.id} className="card shift-item">
           <Link to={`/persona/turnos/${a.shift.id}`} className="shift-link">
             <div className="shift-head">
+              <DateTile iso={a.shift.startsAt} />
               <h3>{a.shift.title}</h3>
               <StatusBadge status={a.status} />
               <span className="small muted">{a.shift.company.tradeName}</span>
             </div>
             <div className="shift-info">
-              <span>🕒 {whenLabel(a.shift)}</span>
+              <Info icon="clock">{whenLabel(a.shift)}</Info>
               {a.shift.address && (
-                <span>
-                  📍 {a.shift.locationName ? `${a.shift.locationName} · ` : ""}
+                <Info icon="pin">
+                  {a.shift.locationName ? `${a.shift.locationName} · ` : ""}
                   {a.shift.address}, {a.shift.city}
-                </span>
+                </Info>
               )}
-              <span>
-                💵 {formatMoney(a.agreedAmount)}
+              <Info icon="cash">
+                {formatMoney(a.agreedAmount)}
                 {a.viaCounterOffer ? " (contraoferta aceptada)" : ""}
-              </span>
+              </Info>
             </div>
             <div className="shift-side">
               {a.contact && (
-                <span>
-                  ☎ {a.contact.name}: {a.contact.phone}
-                </span>
+                <Info icon="phone">
+                  {a.contact.name}: {a.contact.phone}
+                </Info>
               )}
               {a.shift.uniformItems.length > 0 && (
-                <span>
-                  👕 Dotación: {uniformLabel(a.shift.uniformItems)}
+                <Info icon="shirt">
+                  Dotación: {uniformLabel(a.shift.uniformItems)}
                   {a.shift.uniformReturnable ? " (devolutiva)" : ""}
-                </span>
+                </Info>
               )}
               {a.shift.foodDetails && (
-                <span>🍽 {a.shift.foodDetails}</span>
+                <Info icon="food">{a.shift.foodDetails}</Info>
               )}
             </div>
           </Link>
@@ -195,12 +196,13 @@ function Offers({ listView }: { listView: ListView }) {
           className="card shift-item shift-link"
         >
           <div className="shift-head">
+            <DateTile iso={o.shift.startsAt} />
             <h3>{o.shift.title}</h3>
             <StatusBadge status={o.status} />
             <span className="small muted">{o.shift.company.tradeName}</span>
           </div>
           <div className="shift-info">
-            <span>🕒 {whenLabel(o.shift)}</span>
+            <Info icon="clock">{whenLabel(o.shift)}</Info>
           </div>
           <div className="shift-side">
             <span>
