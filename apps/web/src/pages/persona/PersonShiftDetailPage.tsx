@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { shiftsService } from '../../services/shifts.service';
 import { ErrorState, Loading, PageHead, StatusBadge } from '../../components/ui';
-import { SlotsBar, payLabel, whenLabel } from '../../components/ShiftBits';
+import { Info, SlotsBar, payLabel, whenLabel } from '../../components/ShiftBits';
 import { ShiftActions } from './ShiftActions';
 import { formatDistance } from '../../utils/format';
 import { uniformLabel } from '../../utils/shiftExtras';
@@ -21,13 +21,13 @@ export function PersonShiftDetailPage() {
       <PageHead title={s.title} subtitle={`${s.company.tradeName}${s.company.ratingCount ? ` · ★ ${s.company.ratingAvg.toFixed(1)} (${s.company.ratingCount})` : ''}`} status={<StatusBadge status={s.status} />} />
       <div className="grid-2">
         <section className="card stack">
-          <div>🕒 {whenLabel(s)}</div>
-          <div>
-            📍 {formatDistance(s.distanceKm)} · {s.locationName ? `${s.locationName}, ` : ''}
+          <Info icon="clock">{whenLabel(s)}</Info>
+          <Info icon="pin">
+            {formatDistance(s.distanceKm)} · {s.locationName ? `${s.locationName}, ` : ''}
             {s.city}
-          </div>
+          </Info>
           {s.address ? <div className="small">Dirección: {s.address}</div> : <div className="small muted">La dirección exacta se muestra cuando quedes confirmado.</div>}
-          <div>💵 {payLabel(s)}</div>
+          <Info icon="cash">{payLabel(s)}</Info>
           <div>
             <span className="badge">{s.sector.name}</span>
           </div>
@@ -51,13 +51,13 @@ export function PersonShiftDetailPage() {
           {s.benefits.length > 0 && <div className="small">Beneficios: {s.benefits.map((b) => b.name).join(', ')}</div>}
           {s.uniformItems.length > 0 && (
             <div className="small">
-              👕 Dotación: {uniformLabel(s.uniformItems)} {s.uniformReturnable ? '(se devuelve al terminar)' : '(es tuya)'}.{' '}
+              Dotación: {uniformLabel(s.uniformItems)} {s.uniformReturnable ? '(se devuelve al terminar)' : '(es tuya)'}.{' '}
               <Link to="/persona/perfil">Revisa tus tallas</Link>
             </div>
           )}
           {s.foodDetails && (
             <div className="small">
-              🍽 Alimentación: {s.foodDetails}. <Link to="/persona/perfil">¿Alergias? Indícalas en tu perfil</Link>
+              Alimentación: {s.foodDetails}. <Link to="/persona/perfil">¿Alergias? Indícalas en tu perfil</Link>
             </div>
           )}
         </section>

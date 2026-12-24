@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { notificationsService } from '../services/notifications.service';
 import { useAuth } from '../contexts/AuthContext';
 import { useColorMode } from '../contexts/ColorModeContext';
+import { useSlidingPill } from '../hooks/useSlidingPill';
 import { Icon } from '../components/Icon';
 import { Logo } from '../components/Logo';
 import { PageEyebrowContext } from '../components/ui';
@@ -25,6 +26,11 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
   const { user, logout, reload } = useAuth();
   const { mode, toggle } = useColorMode();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const topNav = useRef<HTMLElement>(null);
+  const bottomNav = useRef<HTMLElement>(null);
+  useSlidingPill(topNav, pathname);
+  useSlidingPill(bottomNav, pathname);
   const notif = useQuery({
     queryKey: ['notifications-count'],
     queryFn: notificationsService.list,
@@ -65,7 +71,7 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
             <Logo size={30} />
             <span className="brand-tag">{ROLE_LABEL[user.role]}</span>
           </Link>
-          <nav className="nav" aria-label="Principal">
+          <nav ref={topNav} className="nav" aria-label="Principal">
             {nav.map((item) => (
               <NavLink key={item.to} to={item.to} end={item.end}>
                 {item.label}
@@ -112,7 +118,7 @@ export function AppLayout({ nav }: { nav: NavItem[] }) {
           </PageEyebrowContext.Provider>
         </div>
       </main>
-      <nav className="bottom-nav" aria-label="Navegación móvil">
+      <nav ref={bottomNav} className="bottom-nav" aria-label="Navegación móvil">
         {nav.slice(0, 5).map((item) => (
           <NavLink key={item.to} to={item.to} end={item.end}>
             <Icon name={item.icon} />

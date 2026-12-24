@@ -19,3 +19,9 @@ export function formatDistance(km: number | null | undefined): string {
 export function hoursBetween(a: string, b: string) {
   return (new Date(b).getTime() - new Date(a).getTime()) / 3_600_000;
 }
+
+/** Día de la semana, número y mes por separado, para la hoja de calendario de cada turno. */
+export function dateParts(iso: string) {
+  const get = (type: string) => dateFmt.formatToParts(new Date(iso)).find((p) => p.type === type)?.value.replace('.', '') ?? '';
+  return { weekday: get('weekday'), day: get('day'), month: get('month') };
+}

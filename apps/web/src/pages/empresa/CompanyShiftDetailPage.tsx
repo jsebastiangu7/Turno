@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { shiftsService } from '../../services/shifts.service';
 import { useToast } from '../../contexts/ToastContext';
 import { Button, EmptyState, ErrorState, Input, Loading, Modal, PageHead, StatusBadge, Textarea } from '../../components/ui';
-import { SkillMatchLabel, SlotsBar, payLabel, whenLabel } from '../../components/ShiftBits';
+import { Info, SkillMatchLabel, SlotsBar, payLabel, whenLabel } from '../../components/ShiftBits';
 import { CounterOffersPanel } from './CounterOffersPanel';
 import { formatDistance, formatMoney, formatTime } from '../../utils/format';
 import { useNow } from '../../hooks/useNow';
@@ -138,20 +138,20 @@ export function CompanyShiftDetailPage() {
         <section className="card stack">
           <h2>Personal</h2>
           <SlotsBar filled={s.filledSlots} required={s.requiredSlots} />
-          <div className="small">💵 {payLabel(s)}</div>
-          <div className="small">
-            📍 {s.locationName ? `${s.locationName} · ` : ''}
+          <Info icon="cash">{payLabel(s)}</Info>
+          <Info icon="pin">
+            {s.locationName ? `${s.locationName} · ` : ''}
             {s.address}, {s.city}
-          </div>
+          </Info>
           {s.requirements.length > 0 && <div className="small">Requisitos: {s.requirements.join(' · ')}</div>}
           {s.requiredSkills.length > 0 && <div className="small">Habilidades deseadas: {s.requiredSkills.join(', ')}</div>}
           {s.benefits.length > 0 && <div className="small">Beneficios: {s.benefits.map((b) => b.name).join(', ')}</div>}
           {showSizes && (
             <div className="small">
-              👕 Dotación: {uniformLabel(s.uniformItems)} · {s.uniformReturnable ? 'devolutiva' : 'no devolutiva'}
+              Dotación: {uniformLabel(s.uniformItems)} · {s.uniformReturnable ? 'devolutiva' : 'no devolutiva'}
             </div>
           )}
-          {s.foodDetails && <div className="small">🍽 Alimentación: {s.foodDetails}</div>}
+          {s.foodDetails && <div className="small">Alimentación: {s.foodDetails}</div>}
           {s.minAge && <div className="small">Edad mínima: {s.minAge} años</div>}
         </section>
         <section className="card stack">
