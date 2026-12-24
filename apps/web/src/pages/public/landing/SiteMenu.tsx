@@ -38,7 +38,7 @@ export function SiteMenu() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       closeAll();
-      lastTrigger.current?.focus();
+      lastTrigger.current?.focus({ preventScroll: true });
     };
     const onDown = (e: Event) => {
       if (!root.current?.contains(e.target as Node)) closeAll();
@@ -100,12 +100,12 @@ export function SiteMenu() {
               <Icon name="chevron" size={16} />
             </button>
           ))}
-          <a href="#precios" onPointerEnter={hover(null)} onClick={closeAll}>
+          <Link to="#precios" onPointerEnter={hover(null)} onClick={closeAll}>
             Precios
-          </a>
-          <a href="#preguntas" onClick={closeAll}>
+          </Link>
+          <Link to="#preguntas" onPointerEnter={hover(null)} onClick={closeAll}>
             Preguntas
-          </a>
+          </Link>
         </nav>
         <div className="lp-nav-actions">
           <Link to="/login" className="btn btn-sm btn-secondary">
@@ -182,9 +182,9 @@ function MenuGroups({ audience, onNavigate }: { audience: MenuAudience; onNaviga
       <ul>
         {g.links.map((l) => (
           <li key={l.label} style={{ '--i': i++ } as CSSProperties}>
-            <a href={l.href} onClick={onNavigate}>
+            <Link to={l.href} onClick={onNavigate}>
               {l.label}
-            </a>
+            </Link>
           </li>
         ))}
       </ul>

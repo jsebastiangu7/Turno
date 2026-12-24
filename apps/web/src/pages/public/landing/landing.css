@@ -12,7 +12,6 @@
   overflow-x: clip;
 }
 html:has(.lp) {
-  scroll-behavior: smooth;
   scroll-padding-top: 88px;
 }
 html.lp-locked {
@@ -426,6 +425,13 @@ html.lp-locked {
   transition:
     opacity 0.25s,
     translate 0.6s var(--out);
+}
+.lp-panel-view:not([data-active]),
+.lp-drawer-view:not([data-active]) {
+  pointer-events: none;
+}
+.lp [tabindex='-1']:focus {
+  outline: none;
 }
 .lp-drawer-view[data-side='1'] {
   translate: 40% 0;
@@ -1841,9 +1847,6 @@ html.lp-locked {
 
 /* ───────── Reducir movimiento: sin secciones fijas ni escenas en pausa ───────── */
 @media (prefers-reduced-motion: reduce) {
-  html:has(.lp) {
-    scroll-behavior: auto;
-  }
   .lp-journey,
   .lp-journey-stage,
   .lp-portal,
