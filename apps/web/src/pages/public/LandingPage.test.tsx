@@ -32,6 +32,24 @@ describe('LandingPage', () => {
     }
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('un enlace del menú de celular cierra el menú y lleva a su sección, también al repetirlo', async () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => undefined);
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const { container } = renderLanding();
+    const burger = screen.getByRole('button', { name: 'Abrir menú' });
+    for (let times = 1; times <= 2; times++) {
+      await userEvent.click(burger);
+      expect(burger).toHaveAttribute('aria-expanded', 'true');
+      await userEvent.click(container.querySelector('.lp-drawer a[href$="#precios"]')!);
+      expect(burger).toHaveAttribute('aria-expanded', 'false');
+      expect(scrollTo).toHaveBeenCalledTimes(times);
+      expect(container.querySelector('#precios')).toHaveFocus();
+    }
+    scrollTo.mockRestore();
+  });
+
   it('muestra la frase completa del portal de personas a lectores de pantalla', () => {
     renderLanding();
     expect(screen.getByRole('heading', { name: 'Con Turnea, quedarte sin empleo no te deja sin trabajo.' })).toBeInTheDocument();

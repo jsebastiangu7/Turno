@@ -2,6 +2,7 @@ import { useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { Logo } from '../../components/Logo';
 import { Icon } from '../../components/Icon';
+import { useHashSections } from '../../hooks/useHashSections';
 import { useReveal } from '../../hooks/useReveal';
 import { useScrollProgress } from '../../hooks/useScrollProgress';
 import { SiteMenu } from './landing/SiteMenu';
@@ -22,6 +23,7 @@ const order = (i: number) => ({ '--i': i }) as CSSProperties;
 export function LandingPage() {
   const root = useRef<HTMLDivElement>(null);
   useReveal(root);
+  useHashSections();
   return (
     <div className="lp" ref={root}>
       <SiteMenu />
@@ -203,7 +205,7 @@ function Steps() {
 function PersonPortal() {
   const ref = useScrollProgress<HTMLElement>();
   return (
-    <section className="lp-portal" id="personas" ref={ref}>
+    <section className="lp-portal" id="personas" data-land="end" ref={ref}>
       <div className="lp-portal-stage">
         <h2 className="sr-only">Con Turnea, quedarte sin empleo no te deja sin trabajo.</h2>
         <p className="lp-portal-before" aria-hidden="true">
@@ -412,10 +414,10 @@ function Footer() {
         </div>
         <div>
           <h4>Navegación</h4>
-          <a href="#como">Cómo funciona</a>
-          <a href="#funciones">Funciones</a>
-          <a href="#precios">Precios</a>
-          <a href="#preguntas">Preguntas</a>
+          <Link to="#como">Cómo funciona</Link>
+          <Link to="#funciones">Funciones</Link>
+          <Link to="#precios">Precios</Link>
+          <Link to="#preguntas">Preguntas</Link>
         </div>
         <div>
           <h4>Acceso</h4>
